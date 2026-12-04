@@ -148,11 +148,16 @@ body {
   border: 1px solid;
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
-  cursor: pointer;
   transition: filter 0.15s;
 }
 
 .zone-card:hover { filter: brightness(1.1); }
+
+.zone-card__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
 .zone-card--dev { border-color: var(--zone-dev); background: var(--zone-dev-muted); color: var(--zone-dev); }
 .zone-card--test { border-color: var(--zone-test); background: var(--zone-test-muted); color: var(--zone-test); }
 .zone-card--prod { border-color: var(--zone-prod); background: var(--zone-prod-muted); color: var(--zone-prod); }

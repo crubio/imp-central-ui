@@ -173,23 +173,24 @@ export default function ProductDetail() {
                 key={group.id}
                 className={`zone-card zone-card--${cls}`}
                 style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
-                onClick={() => navigate(`/products/${productId}/groups/${group.id}`)}
               >
-                <div className="zone-card__label">{label}</div>
-                <div className="zone-card__name">{group.attributes.name}</div>
-                <div className="zone-card__meta" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <span>{group.attributes.devices?.total ?? 0} devices</span>
-                  {group.relationships?.current_deployment?.data && (
-                    <Badge tone="ok">deployed</Badge>
-                  )}
-                </div>
+                <Link
+                  to={`/products/${productId}/groups/${group.id}`}
+                  className="zone-card__link"
+                >
+                  <div className="zone-card__label">{label}</div>
+                  <div className="zone-card__name">{group.attributes.name}</div>
+                  <div className="zone-card__meta" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <span>{group.attributes.devices?.total ?? 0} devices</span>
+                    {group.relationships?.current_deployment?.data && (
+                      <Badge tone="ok">deployed</Badge>
+                    )}
+                  </div>
+                </Link>
                 <Button
                   size="small"
                   style={{ marginTop: '0.5rem', alignSelf: 'flex-start' }}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    navigate(`/products/${productId}/groups/${group.id}/editor`)
-                  }}
+                  onClick={() => navigate(`/products/${productId}/groups/${group.id}/editor`)}
                 >
                   Edit code
                 </Button>
