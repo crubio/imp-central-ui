@@ -103,7 +103,6 @@ function CreateGroupModal({
           <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
             <button
               type="button"
-              // @ts-expect-error webTUI
               box-=""
               size-="small"
               onClick={onClose}
@@ -112,7 +111,6 @@ function CreateGroupModal({
             </button>
             <button
               type="submit"
-              // @ts-expect-error webTUI
               box-=""
               size-="small"
               disabled={createGroup.isPending || !name.trim()}
@@ -164,7 +162,6 @@ export default function ProductDetail() {
           )}
         </div>
         <button
-          // @ts-expect-error webTUI
           box-=""
           size-="small"
           onClick={() => setShowCreateGroup(true)}
@@ -179,7 +176,6 @@ export default function ProductDetail() {
             No groups yet.
           </div>
           <button
-            // @ts-expect-error webTUI
             box-=""
             size-="small"
             onClick={() => setShowCreateGroup(true)}
@@ -214,7 +210,6 @@ export default function ProductDetail() {
                   )}
                 </div>
                 <button
-                  // @ts-expect-error webTUI
                   box-=""
                   size-="small"
                   style={{ marginTop: '0.5rem', alignSelf: 'flex-start' }}

@@ -106,7 +106,6 @@ export default function Editor() {
             }}
           />
           <button
-            // @ts-expect-error webTUI attribute
             box-=""
             onClick={handleDeploy}
             disabled={createDeployment.isPending}

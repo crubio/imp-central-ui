@@ -35,7 +35,6 @@ export default function Navbar() {
           <span style={{ opacity: 0.7, fontSize: '0.8rem' }}>{account.attributes.username}</span>
         )}
         <button
-          // @ts-expect-error webTUI attribute
           box-=""
           size-="small"
           onClick={handleLogout}

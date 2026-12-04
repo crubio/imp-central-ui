@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.tsx'
 
@@ -141,7 +142,6 @@ export default function Login() {
 
             <button
               type="button"
-              // @ts-expect-error webTUI attribute
               box-=""
               size-="small"
               onClick={() => { setStep({ kind: 'credentials' }); setError(null) }}

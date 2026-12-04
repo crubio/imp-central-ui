@@ -176,7 +176,6 @@ export default function DeploymentHistory() {
                   <td className="td">
                     <div style={{ display: 'flex', gap: '0.4rem' }}>
                       <button
-                        // @ts-expect-error webTUI
                         box-=""
                         size-="small"
                         onClick={() => handlePin(d)}
@@ -186,7 +185,6 @@ export default function DeploymentHistory() {
                       </button>
                       {!isCurrent && (
                         <button
-                          // @ts-expect-error webTUI
                           box-=""
                           size-="small"
                           onClick={() => handleRollback(d)}
@@ -198,7 +196,6 @@ export default function DeploymentHistory() {
                         confirmDelete === d.id ? (
                           <>
                             <button
-                              // @ts-expect-error webTUI
                               box-=""
                               size-="small"
                               style={{ color: '#ff7043' }}
@@ -207,7 +204,6 @@ export default function DeploymentHistory() {
                               Confirm
                             </button>
                             <button
-                              // @ts-expect-error webTUI
                               box-=""
                               size-="small"
                               onClick={() => setConfirmDelete(null)}
@@ -217,7 +213,6 @@ export default function DeploymentHistory() {
                           </>
                         ) : (
                           <button
-                            // @ts-expect-error webTUI
                             box-=""
                             size-="small"
                             style={{ opacity: 0.5 }}

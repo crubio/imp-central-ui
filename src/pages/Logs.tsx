@@ -293,7 +293,6 @@ export default function Logs() {
                 ))}
             </select>
             <button
-              // @ts-expect-error webTUI
               box-=""
               size-="small"
               onClick={() => addDevice(addDeviceId)}
@@ -332,7 +331,6 @@ export default function Logs() {
           Auto-scroll
         </label>
         <button
-          // @ts-expect-error webTUI
           box-=""
           size-="small"
           onClick={() => setLines([])}

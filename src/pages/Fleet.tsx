@@ -281,7 +281,6 @@ export default function Fleet() {
                   <td className="td">
                     <div style={{ display: 'flex', gap: '0.35rem' }}>
                       <button
-                        // @ts-expect-error webTUI
                         box-=""
                         size-="small"
                         onClick={() => restart.mutate(device.id)}
@@ -290,7 +289,6 @@ export default function Fleet() {
                         Restart
                       </button>
                       <button
-                        // @ts-expect-error webTUI
                         box-=""
                         size-="small"
                         onClick={() =>
@@ -302,7 +300,6 @@ export default function Fleet() {
                       {confirmDelete === device.id ? (
                         <>
                           <button
-                            // @ts-expect-error webTUI
                             box-=""
                             size-="small"
                             style={{ color: '#ff7043' }}
@@ -311,7 +308,6 @@ export default function Fleet() {
                             Confirm
                           </button>
                           <button
-                            // @ts-expect-error webTUI
                             box-=""
                             size-="small"
                             onClick={() => setConfirmDelete(null)}
@@ -321,7 +317,6 @@ export default function Fleet() {
                         </>
                       ) : (
                         <button
-                          // @ts-expect-error webTUI
                           box-=""
                           size-="small"
                           style={{ opacity: 0.4 }}

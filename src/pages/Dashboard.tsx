@@ -162,7 +162,6 @@ function CreateProjectModal({ onClose }: { onClose: () => void }) {
           <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
             <button
               type="button"
-              // @ts-expect-error webTUI
               box-=""
               size-="small"
               onClick={onClose}
@@ -171,7 +170,6 @@ function CreateProjectModal({ onClose }: { onClose: () => void }) {
             </button>
             <button
               type="submit"
-              // @ts-expect-error webTUI
               box-=""
               size-="small"
               disabled={createProduct.isPending || !name.trim()}
@@ -212,7 +210,6 @@ export default function Dashboard() {
       <div className="page-header">
         <h1 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Projects</h1>
         <button
-          // @ts-expect-error webTUI
           box-=""
           size-="small"
           onClick={() => setShowCreate(true)}
@@ -229,7 +226,6 @@ export default function Dashboard() {
             A project holds your device groups and deployments.
           </div>
           <button
-            // @ts-expect-error webTUI
             box-=""
             onClick={() => setShowCreate(true)}
           >

@@ -134,7 +134,6 @@ function EnvVarsEditor({
       </table>
       <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
         <button
-          // @ts-expect-error webTUI
           box-=""
           size-="small"
           onClick={save}
@@ -172,7 +171,6 @@ function DeviceRow({ device }: { device: Device }) {
       </td>
       <td className="td">
         <button
-          // @ts-expect-error webTUI
           box-=""
           size-="small"
           onClick={() => navigate(`/logs?device=${device.id}`)}
@@ -240,7 +238,6 @@ export default function DeviceGroupDetail() {
             style={{ textDecoration: 'none' }}
           >
             <button
-              // @ts-expect-error webTUI
               box-=""
               size-="small"
             >
@@ -252,7 +249,6 @@ export default function DeviceGroupDetail() {
             style={{ textDecoration: 'none' }}
           >
             <button
-              // @ts-expect-error webTUI
               box-=""
               size-="small"
             >
