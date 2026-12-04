@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router'
 import { useProducts, useCreateProduct } from '../hooks/useProducts.ts'
 import { useDeviceGroups } from '../hooks/useDeviceGroups.ts'
 import { zoneClass, zoneLabel } from '../utils/zones.ts'
+import { Button } from '../components/Button.tsx'
+import { Modal } from '../components/Modal.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import type { Product, DeviceGroup } from '../api/types.ts'
 
 function ProductCard({ product, groups }: { product: Product; groups: DeviceGroup[] }) {
@@ -113,73 +116,50 @@ function CreateProjectModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal__header">
-          <span>New Project</span>
-          <button
-            onClick={onClose}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'inherit',
-              opacity: 0.5,
-              fontSize: '1rem',
-            }}
-          >
-            ×
-          </button>
-        </div>
-        <form onSubmit={handleSubmit} className="modal__body">
-          {error && (
-            <div style={{ color: '#ffb74d', fontSize: '0.8rem', marginBottom: '0.75rem' }}>
-              {error}
-            </div>
-          )}
-          <label className="form-label">
-            Project name
-            <input
-              autoFocus
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Smart Thermostat"
-              className="form-input"
-              required
-            />
-          </label>
-          <label className="form-label" style={{ marginTop: '0.75rem' }}>
-            Description (optional)
-            <input
-              type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="What does this project do?"
-              className="form-input"
-            />
-          </label>
-          <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-            <button
-              type="button"
-              box-=""
-              size-="small"
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              box-=""
-              size-="small"
-              disabled={createProduct.isPending || !name.trim()}
-            >
-              {createProduct.isPending ? 'Creating…' : 'Create project'}
-            </button>
+    <Modal title="New Project" onClose={onClose}>
+      <form onSubmit={handleSubmit}>
+        {error && (
+          <div style={{ color: '#ffb74d', fontSize: '0.8rem', marginBottom: '0.75rem' }}>
+            {error}
           </div>
-        </form>
-      </div>
-    </div>
+        )}
+        <label className="form-label">
+          Project name
+          <input
+            autoFocus
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Smart Thermostat"
+            className="form-input"
+            required
+          />
+        </label>
+        <label className="form-label" style={{ marginTop: '0.75rem' }}>
+          Description (optional)
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="What does this project do?"
+            className="form-input"
+          />
+        </label>
+        <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+          <Button type="button" size="small" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            size="small"
+            disabled={createProduct.isPending || !name.trim()}
+          >
+            {createProduct.isPending ? 'Creating…' : 'Create project'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
@@ -207,16 +187,14 @@ export default function Dashboard() {
     <div className="page">
       {showCreate && <CreateProjectModal onClose={() => setShowCreate(false)} />}
 
-      <div className="page-header">
-        <h1 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Projects</h1>
-        <button
-          box-=""
-          size-="small"
-          onClick={() => setShowCreate(true)}
-        >
-          + New project
-        </button>
-      </div>
+      <PageHeader
+        title="Projects"
+        actions={
+          <Button size="small" onClick={() => setShowCreate(true)}>
+            + New project
+          </Button>
+        }
+      />
 
       {products.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '4rem 2rem' }}>
@@ -225,12 +203,9 @@ export default function Dashboard() {
           <div style={{ opacity: 0.5, fontSize: '0.875rem', marginBottom: '1.5rem' }}>
             A project holds your device groups and deployments.
           </div>
-          <button
-            box-=""
-            onClick={() => setShowCreate(true)}
-          >
+          <Button onClick={() => setShowCreate(true)}>
             Create your first project
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="grid-cards">

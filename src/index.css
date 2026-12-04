@@ -77,11 +77,43 @@ body {
 }
 
 .page-header {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--sp-5);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.page-header__left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.page-header__eyebrow {
+  font-size: var(--t-xs);
+  color: var(--fg-2);
+}
+
+.page-header__title {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 700;
+  color: var(--fg-0);
+  line-height: 1.2;
+}
+
+.page-header__meta {
+  font-size: var(--t-sm);
+  color: var(--fg-2);
+}
+
+.page-header__actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+  padding-top: var(--sp-1);
 }
 
 .grid-cards {
@@ -128,9 +160,8 @@ body {
 .zone-badge {
   display: inline-block;
   padding: 0.1rem 0.4rem;
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: var(--t-xs);
+  font-weight: 600;
   border: 1px solid;
 }
 .zone-badge--dev { border-color: var(--zone-dev); color: var(--zone-dev); }
@@ -224,25 +255,33 @@ body {
 .back-link:hover { opacity: 1; }
 
 /* Device status dot */
+.status-dot-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
 .status-dot {
   display: inline-block;
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  margin-right: 0.4rem;
+  flex-shrink: 0;
 }
-.status-dot--online { background: var(--zone-prod); }
-.status-dot--offline { background: var(--foreground2, #666); }
+.status-dot--online { background: var(--ok); }
+.status-dot--offline { background: var(--down); }
+.status-dot__label { font-size: var(--t-xs); color: var(--fg-2); }
 
 /* Table cells */
 .th {
   padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--foreground2, #444);
+  border-bottom: 1px solid var(--line);
   font-weight: 600;
+  color: var(--fg-1);
+  text-align: left;
 }
 .td {
   padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--background1, #222);
+  border-bottom: 1px solid var(--bg-2);
   vertical-align: middle;
 }
 
@@ -250,14 +289,20 @@ body {
 .badge {
   display: inline-block;
   padding: 0.1rem 0.35rem;
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--t-xs);
+  font-weight: 600;
   border: 1px solid;
+  line-height: 1.4;
 }
 .badge--dev { border-color: var(--zone-dev); color: var(--zone-dev); }
 .badge--test { border-color: var(--zone-test); color: var(--zone-test); }
 .badge--prod { border-color: var(--zone-prod); color: var(--zone-prod); }
+.badge--dut { border-color: var(--zone-dut); color: var(--zone-dut); }
+.badge--ok { border-color: var(--ok); color: var(--ok); }
+.badge--warn { border-color: var(--warn); color: var(--warn); }
+.badge--current { border-color: var(--accent); color: var(--accent); }
+.badge--floor { border-color: var(--fg-2); color: var(--fg-2); }
+.badge--pinned { border-color: var(--accent-dim); color: var(--accent-dim); }
 
 /* Tags */
 .tag {
@@ -282,8 +327,8 @@ body {
 }
 
 .modal {
-  background: var(--background0, #111);
-  border: 1px solid var(--foreground2, #444);
+  background: var(--bg-1);
+  border: 1px solid var(--line);
   min-width: 360px;
   max-width: 480px;
   width: 100%;
@@ -293,14 +338,23 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--foreground2, #333);
-  font-size: 0.875rem;
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.modal__title {
+  font-size: var(--t-sm);
   font-weight: 600;
+  color: var(--fg-0);
+}
+
+.modal__close {
+  color: var(--fg-2);
+  font-size: var(--t-xs);
 }
 
 .modal__body {
-  padding: 1rem;
+  padding: var(--sp-4);
 }
 
 /* Forms */
@@ -336,4 +390,33 @@ body {
   gap: 0.75rem;
   flex-shrink: 0;
   min-height: 44px;
+}
+
+/* Button primitives */
+.btn--primary {
+  color: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+.btn--danger {
+  color: var(--err) !important;
+  border-color: var(--err) !important;
+}
+
+/* CopyButton */
+.copy-btn {
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+}
+
+/* DataTable */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+.data-table-empty {
+  padding: var(--sp-6);
+  text-align: center;
+  color: var(--fg-2);
+  font-size: var(--t-sm);
 }
