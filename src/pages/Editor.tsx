@@ -58,11 +58,11 @@ export default function Editor() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <Link
             to={`/products/${productId}/groups/${groupId}`}
-            style={{ fontSize: '0.8rem', opacity: 0.6, textDecoration: 'none', color: 'inherit' }}
+            style={{ fontSize: '0.8rem', color: 'var(--fg-2)', textDecoration: 'none' }}
           >
             ← {group.attributes.name}
           </Link>
-          <span style={{ opacity: 0.3 }}>|</span>
+          <span style={{ color: 'var(--line)' }}>|</span>
           <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{group.attributes.name}</span>
         </div>
 

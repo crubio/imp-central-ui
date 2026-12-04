@@ -70,7 +70,7 @@ export default function Login() {
               marginBottom: '0.25rem',
             }}
           >
-            ◈ impCentral
+            ◈ imp central
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--fg-2)' }}>
             {step.kind === 'otp' ? 'Two-factor authentication' : 'Sign in to continue'}
@@ -149,7 +149,7 @@ export default function Login() {
               onClick={() => { setStep({ kind: 'credentials' }); setError(null) }}
               disabled={loading}
             >
-              ← back
+              ← Back
             </Button>
           </form>
         )}
