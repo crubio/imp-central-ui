@@ -6,6 +6,8 @@ import { zoneClass, zoneLabel } from '../utils/zones.ts'
 import { Button } from '../components/Button.tsx'
 import { Modal } from '../components/Modal.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { Badge } from '../components/Badge.tsx'
+import { truncateId } from '../utils/format.ts'
 import type { DeviceGroupType } from '../api/types.ts'
 
 const GROUP_TYPE_OPTIONS: { value: DeviceGroupType; label: string }[] = [
@@ -131,9 +133,9 @@ export default function ProductDetail() {
         title={product.attributes.name}
         meta={
           <>
-            <span className="mono">{product.id.slice(0, 8)}</span>
+            <span className="mono">{truncateId(product.id)}</span>
             {product.attributes.description && (
-              <span style={{ marginLeft: '0.5rem', fontStyle: 'italic' }}>
+              <span style={{ marginLeft: '0.5rem' }}>
                 {product.attributes.description}
               </span>
             )}
@@ -148,7 +150,7 @@ export default function ProductDetail() {
 
       {groups.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '3rem 2rem' }}>
-          <div style={{ opacity: 0.4, marginBottom: '0.75rem', fontSize: '0.875rem' }}>
+          <div style={{ color: 'var(--fg-2)', marginBottom: '0.75rem', fontSize: '0.875rem' }}>
             No groups yet.
           </div>
           <Button size="small" onClick={() => setShowCreateGroup(true)}>
@@ -175,10 +177,10 @@ export default function ProductDetail() {
               >
                 <div className="zone-card__label">{label}</div>
                 <div className="zone-card__name">{group.attributes.name}</div>
-                <div className="zone-card__meta">
-                  {group.attributes.devices?.total ?? 0} devices
+                <div className="zone-card__meta" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span>{group.attributes.devices?.total ?? 0} devices</span>
                   {group.relationships?.current_deployment?.data && (
-                    <span style={{ marginLeft: '0.75rem', opacity: 0.7 }}>· deployment active</span>
+                    <Badge tone="ok">deployed</Badge>
                   )}
                 </div>
                 <Button

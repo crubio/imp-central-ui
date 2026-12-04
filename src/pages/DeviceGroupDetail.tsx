@@ -4,6 +4,12 @@ import { useDeviceGroup, useUpdateDeviceGroup } from '../hooks/useDeviceGroups.t
 import { useDevices } from '../hooks/useDevices.ts'
 import { useDeployment } from '../hooks/useDeployments.ts'
 import { zoneClass, zoneLabel } from '../utils/zones.ts'
+import { PageHeader } from '../components/PageHeader.tsx'
+import { Badge } from '../components/Badge.tsx'
+import { Button } from '../components/Button.tsx'
+import { DataTable } from '../components/DataTable.tsx'
+import { StatusDot } from '../components/StatusDot.tsx'
+import { truncateId } from '../utils/format.ts'
 import type { Device } from '../api/types.ts'
 
 function EnvVarsEditor({
@@ -45,7 +51,7 @@ function EnvVarsEditor({
     <div>
       <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '0.75rem' }}>
         <thead>
-          <tr style={{ fontSize: '0.7rem', opacity: 0.5, textAlign: 'left' }}>
+          <tr style={{ fontSize: '0.7rem', color: 'var(--fg-2)', textAlign: 'left' }}>
             <th className="th">Key</th>
             <th className="th">Value</th>
             <th className="th" style={{ width: '2rem' }} />
@@ -54,7 +60,7 @@ function EnvVarsEditor({
         <tbody>
           {vars.map((v, i) => (
             <tr key={i} style={{ fontSize: '0.82rem' }}>
-              <td className="td" style={{ fontFamily: 'monospace' }}>
+              <td className="td">
                 <input
                   value={v.key}
                   onChange={(e) =>
@@ -62,11 +68,11 @@ function EnvVarsEditor({
                       prev.map((x, idx) => (idx === i ? { ...x, key: e.target.value } : x)),
                     )
                   }
-                  className="form-input"
+                  className="form-input mono"
                   style={{ width: '100%' }}
                 />
               </td>
-              <td className="td" style={{ fontFamily: 'monospace' }}>
+              <td className="td">
                 <input
                   value={v.value}
                   onChange={(e) =>
@@ -74,7 +80,7 @@ function EnvVarsEditor({
                       prev.map((x, idx) => (idx === i ? { ...x, value: e.target.value } : x)),
                     )
                   }
-                  className="form-input"
+                  className="form-input mono"
                   style={{ width: '100%' }}
                 />
               </td>
@@ -85,8 +91,7 @@ function EnvVarsEditor({
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: '#ff7043',
-                    opacity: 0.6,
+                    color: 'var(--err)',
                   }}
                 >
                   ×
@@ -101,8 +106,8 @@ function EnvVarsEditor({
                 value={newKey}
                 onChange={(e) => setNewKey(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addRow()}
-                className="form-input"
-                style={{ width: '100%', fontFamily: 'monospace', opacity: 0.6 }}
+                className="form-input mono"
+                style={{ width: '100%', color: 'var(--fg-2)' }}
               />
             </td>
             <td className="td">
@@ -111,8 +116,8 @@ function EnvVarsEditor({
                 value={newValue}
                 onChange={(e) => setNewValue(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addRow()}
-                className="form-input"
-                style={{ width: '100%', fontFamily: 'monospace', opacity: 0.6 }}
+                className="form-input mono"
+                style={{ width: '100%', color: 'var(--fg-2)' }}
               />
             </td>
             <td className="td">
@@ -123,7 +128,6 @@ function EnvVarsEditor({
                   border: 'none',
                   cursor: 'pointer',
                   color: 'var(--zone-dev)',
-                  opacity: 0.7,
                 }}
               >
                 +
@@ -142,7 +146,7 @@ function EnvVarsEditor({
           {saving ? 'Saving…' : 'Save env vars'}
         </button>
         {saved && (
-          <span style={{ fontSize: '0.75rem', color: 'var(--zone-prod)', opacity: 0.8 }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--ok)' }}>
             Saved. Changes take effect after the next restart or deploy.
           </span>
         )}
@@ -151,39 +155,18 @@ function EnvVarsEditor({
   )
 }
 
-function DeviceRow({ device }: { device: Device }) {
-  const navigate = useNavigate()
 
-  return (
-    <tr style={{ fontSize: '0.85rem' }}>
-      <td className="td">{device.attributes.name || <span style={{ opacity: 0.4 }}>(unnamed)</span>}</td>
-      <td className="td" style={{ fontFamily: 'monospace', fontSize: '0.72rem', opacity: 0.6 }}>
-        {device.id.slice(0, 8)}
-      </td>
-      <td className="td">
-        <span
-          className={`status-dot status-dot--${device.attributes.device_online ? 'online' : 'offline'}`}
-        />
-        {device.attributes.device_online ? 'Online' : 'Offline'}
-      </td>
-      <td className="td" style={{ fontFamily: 'monospace', fontSize: '0.72rem', opacity: 0.5 }}>
-        {device.attributes.mac_address ?? '—'}
-      </td>
-      <td className="td">
-        <button
-          box-=""
-          size-="small"
-          onClick={() => navigate(`/logs?device=${device.id}`)}
-        >
-          Logs
-        </button>
-      </td>
-    </tr>
-  )
-}
+const DEVICE_COLUMNS = [
+  { key: 'name', header: 'Name' },
+  { key: 'id', header: 'ID', width: '9rem' },
+  { key: 'status', header: 'Status', width: '8rem' },
+  { key: 'mac', header: 'MAC', width: '11rem' },
+  { key: 'actions', header: 'Actions', width: '5rem' },
+]
 
 export default function DeviceGroupDetail() {
   const { productId, groupId } = useParams<{ productId: string; groupId: string }>()
+  const navigate = useNavigate()
   const { data: groupData, isLoading, error } = useDeviceGroup(groupId!)
   const { data: devicesData, isLoading: devicesLoading } = useDevices(groupId!)
   const updateGroup = useUpdateDeviceGroup()
@@ -209,128 +192,99 @@ export default function DeviceGroupDetail() {
     await updateGroup.mutateAsync({ id: groupId!, attrs: { env_vars: vars } })
   }
 
+  function renderDeviceCell(device: Device, key: string) {
+    switch (key) {
+      case 'name':
+        return device.attributes.name || <span style={{ color: 'var(--fg-2)' }}>(unnamed)</span>
+      case 'id':
+        return <span className="mono">{truncateId(device.id)}</span>
+      case 'status':
+        return <StatusDot online={device.attributes.device_online} withLabel />
+      case 'mac':
+        return <span className="mono">{device.attributes.mac_address ?? '—'}</span>
+      case 'actions':
+        return (
+          <Button size="small" onClick={() => navigate(`/logs?device=${device.id}`)}>
+            Logs
+          </Button>
+        )
+      default:
+        return null
+    }
+  }
+
   return (
     <div className="page">
       <Link to={`/products/${productId}`} className="back-link">
         ← {group.attributes.name}
       </Link>
 
-      <div className="page-header">
-        <div>
-          <div style={{ fontSize: '0.72rem', opacity: 0.5, marginBottom: '0.2rem' }}>
-            <span className={`zone-badge zone-badge--${cls}`}>{label}</span>
+      <PageHeader
+        title={group.attributes.name}
+        eyebrow={<Badge tone={cls}>{label}</Badge>}
+        meta={
+          <>
+            <span className="mono">{truncateId(group.id)}</span>
+            {group.attributes.description && (
+              <span style={{ marginLeft: '0.5rem' }}>{group.attributes.description}</span>
+            )}
+          </>
+        }
+        actions={
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <Link to={`/products/${productId}/groups/${groupId}/history`} style={{ textDecoration: 'none' }}>
+              <Button size="small">History</Button>
+            </Link>
+            <Link to={`/products/${productId}/groups/${groupId}/editor`} style={{ textDecoration: 'none' }}>
+              <Button size="small">Edit code</Button>
+            </Link>
           </div>
-          <h1 style={{ margin: '0 0 0.2rem', fontSize: '1.3rem', fontWeight: 700 }}>
-            {group.attributes.name}
-          </h1>
-          <div style={{ fontFamily: 'monospace', fontSize: '0.72rem', opacity: 0.4 }}>
-            {group.id.slice(0, 8)}
-          </div>
-          {group.attributes.description && (
-            <div style={{ marginTop: '0.4rem', fontSize: '0.85rem', opacity: 0.6, fontStyle: 'italic' }}>
-              {group.attributes.description}
-            </div>
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
-          <Link
-            to={`/products/${productId}/groups/${groupId}/history`}
-            style={{ textDecoration: 'none' }}
-          >
-            <button
-              box-=""
-              size-="small"
-            >
-              History
-            </button>
-          </Link>
-          <Link
-            to={`/products/${productId}/groups/${groupId}/editor`}
-            style={{ textDecoration: 'none' }}
-          >
-            <button
-              box-=""
-              size-="small"
-            >
-              Edit code
-            </button>
-          </Link>
-        </div>
-      </div>
+        }
+      />
 
       {/* Current deployment */}
       {sha && (
         <div
           style={{
             marginBottom: '1.5rem',
-            padding: '0.6rem 0.9rem',
-            border: '1px solid var(--foreground2, #333)',
-            fontSize: '0.8rem',
+            fontSize: 'var(--t-sm)',
             display: 'flex',
             gap: '1rem',
             alignItems: 'center',
           }}
         >
-          <span style={{ opacity: 0.5 }}>Current deployment</span>
-          <code style={{ fontFamily: 'monospace', opacity: 0.9 }}>{sha}</code>
+          <span style={{ color: 'var(--fg-2)' }}>Current deployment</span>
+          <span className="mono">{sha}</span>
           {currentDeployment?.attributes.description && (
-            <span style={{ opacity: 0.6 }}>{currentDeployment.attributes.description}</span>
+            <span style={{ color: 'var(--fg-2)' }}>{currentDeployment.attributes.description}</span>
           )}
         </div>
       )}
 
       {/* Devices */}
-      <div
+      <h2
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '0.75rem',
+          margin: '0 0 0.75rem',
+          fontSize: 'var(--t-sm)',
+          fontWeight: 600,
+          color: 'var(--fg-2)',
         }}
       >
-        <h2
-          style={{
-            margin: 0,
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            opacity: 0.5,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-          }}
-        >
-          Devices ({group.attributes.devices?.total ?? devices.length})
-        </h2>
-      </div>
+        Devices ({group.attributes.devices?.total ?? devices.length})
+      </h2>
 
       {devicesLoading ? (
         <div className="state-loading">loading devices…</div>
-      ) : devices.length === 0 ? (
-        <div className="state-empty">No devices in this group.</div>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '2rem' }}>
-          <thead>
-            <tr
-              style={{
-                fontSize: '0.7rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                opacity: 0.5,
-                textAlign: 'left',
-              }}
-            >
-              <th className="th">Name</th>
-              <th className="th">ID</th>
-              <th className="th">Status</th>
-              <th className="th">MAC</th>
-              <th className="th">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {devices.map((device) => (
-              <DeviceRow key={device.id} device={device} />
-            ))}
-          </tbody>
-        </table>
+        <div style={{ marginBottom: '2rem' }}>
+          <DataTable
+            columns={DEVICE_COLUMNS}
+            rows={devices}
+            renderCell={renderDeviceCell}
+            getRowKey={(d) => d.id}
+            empty="No devices in this group."
+          />
+        </div>
       )}
 
       {/* env_vars */}
@@ -341,13 +295,10 @@ export default function DeviceGroupDetail() {
             background: 'none',
             border: 'none',
             cursor: 'pointer',
-            color: 'inherit',
+            color: 'var(--fg-2)',
             padding: 0,
-            fontSize: '0.8rem',
+            fontSize: 'var(--t-sm)',
             fontWeight: 600,
-            opacity: 0.5,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
             marginBottom: '0.75rem',
             display: 'flex',
             alignItems: 'center',
