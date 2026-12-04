@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.tsx'
 import { useAccount } from '../hooks/useAccount.ts'
+import { Button } from './Button.tsx'
 
 export default function Navbar() {
   const { logout } = useAuth()
@@ -32,15 +33,11 @@ export default function Navbar() {
       </ul>
       <div className="navbar__right">
         {account && (
-          <span style={{ opacity: 0.7, fontSize: '0.8rem' }}>{account.attributes.username}</span>
+          <span style={{ color: 'var(--fg-2)', fontSize: '0.8rem' }}>{account.attributes.username}</span>
         )}
-        <button
-          box-=""
-          size-="small"
-          onClick={handleLogout}
-        >
-          logout
-        </button>
+        <Button size="small" onClick={handleLogout}>
+          Log out
+        </Button>
       </div>
     </nav>
   )
