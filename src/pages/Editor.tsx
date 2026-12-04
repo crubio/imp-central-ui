@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router'
 import { useDeviceGroup } from '../hooks/useDeviceGroups.ts'
 import { useDeployments, useCreateDeployment } from '../hooks/useDeployments.ts'
 import CodeEditor from '../components/CodeEditor.tsx'
+import { Button } from '../components/Button.tsx'
 
 export default function Editor() {
   const { productId, groupId } = useParams<{ productId: string; groupId: string }>()
@@ -66,53 +67,49 @@ export default function Editor() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginLeft: 'auto' }}>
-          {lastDeploySha && (
-            <span style={{ fontSize: '0.75rem', opacity: 0.6 }}>
-              Deployed{' '}
-              <code style={{ fontFamily: 'monospace' }}>{lastDeploySha.slice(0, 8)}</code>
-              {' · '}
-              <button
-                onClick={() => navigate(`/products/${productId}/groups/${groupId}/history`)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'inherit',
-                  cursor: 'pointer',
-                  padding: 0,
-                  opacity: 0.8,
-                  fontSize: '0.75rem',
-                  textDecoration: 'underline',
-                }}
-              >
-                View history
-              </button>
-            </span>
-          )}
-          {deployError && (
-            <span style={{ fontSize: '0.75rem', color: '#ffb74d' }}>{deployError}</span>
-          )}
+          {/* Stable status region — fixed width prevents toolbar reflow */}
+          <div style={{ width: '260px', fontSize: 'var(--t-xs)', color: 'var(--fg-2)', textAlign: 'right' }}>
+            {deployError ? (
+              <span style={{ color: 'var(--err)' }}>{deployError}</span>
+            ) : lastDeploySha ? (
+              <span>
+                Deployed{' '}
+                <code style={{ fontFamily: 'var(--font-mono)' }}>{lastDeploySha.slice(0, 8)}</code>
+                {' · '}
+                <button
+                  onClick={() => navigate(`/products/${productId}/groups/${groupId}/history`)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--accent)',
+                    cursor: 'pointer',
+                    padding: 0,
+                    fontSize: 'var(--t-xs)',
+                    textDecoration: 'underline',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  View history
+                </button>
+              </span>
+            ) : null}
+          </div>
           <input
             type="text"
             placeholder="Description (optional)"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            style={{
-              background: 'var(--background1, #1a1a1a)',
-              border: '1px solid var(--foreground2, #444)',
-              color: 'inherit',
-              padding: '0.3rem 0.6rem',
-              fontSize: '0.8rem',
-              width: '220px',
-            }}
+            className="form-input"
+            style={{ width: '220px', padding: '0.3rem 0.6rem' }}
           />
-          <button
-            box-=""
+          <Button
+            variant="primary"
             onClick={handleDeploy}
             disabled={createDeployment.isPending}
             style={{ minWidth: '90px' }}
           >
             {createDeployment.isPending ? 'Deploying…' : 'Deploy'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -121,7 +118,7 @@ export default function Editor() {
         <div
           style={{
             flex: 1,
-            borderRight: '1px solid var(--foreground2, #444)',
+            borderRight: '1px solid var(--line)',
             overflow: 'hidden',
           }}
         >

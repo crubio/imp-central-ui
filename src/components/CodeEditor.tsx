@@ -68,10 +68,9 @@ export default function CodeEditor({ value, onChange, label }: Props) {
         style={{
           padding: '0.3rem 0.75rem',
           fontSize: '0.7rem',
-          textTransform: 'uppercase',
-          letterSpacing: '0.08em',
-          opacity: 0.5,
-          borderBottom: '1px solid var(--foreground2, #444)',
+          fontWeight: 600,
+          color: 'var(--fg-2)',
+          borderBottom: '1px solid var(--line)',
           flexShrink: 0,
         }}
       >
