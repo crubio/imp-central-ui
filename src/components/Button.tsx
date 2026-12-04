@@ -18,7 +18,6 @@ export function Button({ variant = 'default', size = 'normal', className, childr
   return (
     <button
       {...rest}
-      box-=""
       size-={size === 'small' ? 'small' : undefined}
       className={cls}
     >

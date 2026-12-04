@@ -157,7 +157,7 @@ function EnvVarsEditor({
 
 
 const DEVICE_COLUMNS = [
-  { key: 'name', header: 'Name' },
+  { key: 'name', header: 'Name', wrap: true },
   { key: 'id', header: 'ID', width: '9rem' },
   { key: 'status', header: 'Status', width: '8rem' },
   { key: 'mac', header: 'MAC', width: '11rem' },
@@ -173,7 +173,7 @@ export default function DeviceGroupDetail() {
   const [showEnvVars, setShowEnvVars] = useState(false)
 
   const group = groupData?.data
-  const currentDeploymentId = group?.relationships?.current_deployment?.data?.id
+  const currentDeploymentId = group?.relationships?.current_deployment?.id
   const { data: currentDeploymentData } = useDeployment(currentDeploymentId ?? '')
 
   if (isLoading) return <div className="page state-loading">loading…</div>
@@ -235,7 +235,7 @@ export default function DeviceGroupDetail() {
             <Link to={`/products/${productId}/groups/${groupId}/history`} style={{ textDecoration: 'none' }}>
               <Button size="small">History</Button>
             </Link>
-            <Link to={`/products/${productId}/groups/${groupId}/editor`} style={{ textDecoration: 'none' }}>
+            <Link to={`/editor/${groupId}`} style={{ textDecoration: 'none' }}>
               <Button size="small">Edit code</Button>
             </Link>
           </div>
@@ -270,7 +270,7 @@ export default function DeviceGroupDetail() {
           color: 'var(--fg-2)',
         }}
       >
-        Devices ({group.attributes.devices?.total ?? devices.length})
+        Devices ({devices.length})
       </h2>
 
       {devicesLoading ? (

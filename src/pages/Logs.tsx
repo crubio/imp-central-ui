@@ -289,11 +289,7 @@ export default function Logs() {
       </div>
 
       {/* Log output */}
-      <div
-        className="log-output"
-        onMouseEnter={() => setAutoScroll(false)}
-        onMouseLeave={() => setAutoScroll(true)}
-      >
+      <div className="log-output">
         {filtered.length === 0 && (
           <div className="log-output__empty">
             {activeDeviceIds.length === 0

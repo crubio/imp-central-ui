@@ -4,6 +4,8 @@ We are writing a new imp console based on the API spec. We have a user to log in
 
 Previous UI: https://impcentral.electricimp.com/
 
+API doc: https://apidoc.electricimp.com/
+
 ---
 
 # Design Principles

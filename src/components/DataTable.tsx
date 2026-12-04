@@ -4,6 +4,8 @@ export interface ColumnDef {
   key: string
   header: string
   width?: string
+  /** Allow this column's cells to wrap (for long free-text content). Cells are nowrap by default. */
+  wrap?: boolean
 }
 
 export interface DataTableProps<T> {
@@ -39,7 +41,7 @@ export function DataTable<T>({ columns, rows, renderCell, getRowKey, getRowClass
         {rows.map((row) => (
           <tr key={getRowKey(row)} className={getRowClassName ? getRowClassName(row) : undefined}>
             {columns.map((col) => (
-              <td key={col.key} className="td">
+              <td key={col.key} className={col.wrap ? 'td td--wrap' : 'td'}>
                 {renderCell(row, col.key)}
               </td>
             ))}

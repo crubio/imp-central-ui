@@ -17,10 +17,10 @@ import { sha8, formatDateTime } from '../utils/format.ts'
 const COLUMNS = [
   { key: 'sha', header: 'SHA', width: '7rem' },
   { key: 'date', header: 'Date', width: '12rem' },
-  { key: 'description', header: 'Description' },
+  { key: 'description', header: 'Description', wrap: true },
   { key: 'tags', header: 'Tags', width: '10rem' },
   { key: 'status', header: 'Status', width: '10rem' },
-  { key: 'actions', header: 'Actions', width: '14rem' },
+  { key: 'actions', header: 'Actions' },
 ]
 
 export default function DeploymentHistory() {
@@ -38,8 +38,8 @@ export default function DeploymentHistory() {
 
   const group = groupData?.data
   const deployments = deploymentsData?.data ?? []
-  const currentDeploymentId = group?.relationships?.current_deployment?.data?.id
-  const minSupportedId = group?.relationships?.min_supported_deployment?.data?.id
+  const currentDeploymentId = group?.relationships?.current_deployment?.id
+  const minSupportedId = group?.relationships?.min_supported_deployment?.id
 
   async function handlePin(d: Deployment) {
     setActionError(null)
@@ -71,7 +71,7 @@ export default function DeploymentHistory() {
         agent_code: d.attributes.agent_code ?? '',
         description: `Rollback to ${sha8(d)}`,
       })
-      navigate(`/products/${productId}/groups/${groupId}/editor`)
+      navigate(`/editor/${groupId}`)
     } catch (e) {
       setActionError((e as Error).message)
     }
@@ -185,7 +185,7 @@ export default function DeploymentHistory() {
         meta={group?.attributes.name}
         actions={
           <Link
-            to={`/products/${productId}/groups/${groupId}/editor`}
+            to={`/editor/${groupId}`}
             style={{ textDecoration: 'none' }}
           >
             <Button size="small">Edit code</Button>

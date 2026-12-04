@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useDevices } from '../hooks/useDevices.ts'
 import { useProducts } from '../hooks/useProducts.ts'
 import { useDeviceGroups } from '../hooks/useDeviceGroups.ts'
@@ -62,13 +62,13 @@ function InlineName({ device }: { device: Device }) {
 }
 
 const COLUMNS: ColumnDef[] = [
-  { key: 'name', header: 'Name' },
+  { key: 'name', header: 'Name', wrap: true },
   { key: 'id', header: 'Device ID', width: '11rem' },
   { key: 'agent', header: 'Agent' },
   { key: 'group', header: 'Group' },
   { key: 'project', header: 'Project' },
   { key: 'status', header: 'Status', width: '7rem' },
-  { key: 'actions', header: 'Actions', width: '14rem' },
+  { key: 'actions', header: 'Actions' },
 ]
 
 export default function Fleet() {
@@ -100,10 +100,10 @@ export default function Fleet() {
     if (filterOnline === 'online' && !d.attributes.device_online) return false
     if (filterOnline === 'offline' && d.attributes.device_online) return false
     if (filterProductId) {
-      const dgId = d.relationships?.devicegroup?.data?.id
+      const dgId = d.relationships?.devicegroup?.id
       const group = groups.find((g) => g.id === dgId)
       if (!group) return false
-      if (group.relationships?.product?.data?.id !== filterProductId) return false
+      if (group.relationships?.product?.id !== filterProductId) return false
     }
     return true
   })
@@ -111,9 +111,9 @@ export default function Fleet() {
   if (isLoading) return <div className="page state-loading">loading…</div>
 
   function renderCell(device: Device, key: string) {
-    const dgId = device.relationships?.devicegroup?.data?.id
+    const dgId = device.relationships?.devicegroup?.id
     const group = groups.find((g) => g.id === dgId)
-    const productId = group?.relationships?.product?.data?.id
+    const productId = group?.relationships?.product?.id
     const product = products.find((p) => p.id === productId)
 
     if (key === 'name') {
@@ -209,9 +209,12 @@ export default function Fleet() {
           <Button size="small" onClick={() => restart.mutate(device.id)} title="Hard restart">
             Restart
           </Button>
-          <Button size="small" onClick={() => navigate(`/logs?device=${device.id}`)}>
+          <Link
+            to={`/logs?device=${device.id}`}
+            style={{ color: 'var(--zone-dev)', fontSize: 'var(--t-xs)', alignSelf: 'center' }}
+          >
             Logs
-          </Button>
+          </Link>
           {confirmDelete === device.id ? (
             <>
               <Button

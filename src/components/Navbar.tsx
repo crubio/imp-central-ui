@@ -25,6 +25,9 @@ export default function Navbar() {
           </NavLink>
         </li>
         <li>
+          <NavLink to="/editor">Editor</NavLink>
+        </li>
+        <li>
           <NavLink to="/devices">Devices</NavLink>
         </li>
         <li>

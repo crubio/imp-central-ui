@@ -1,17 +1,31 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router'
-import { useDeviceGroup } from '../hooks/useDeviceGroups.ts'
-import { useDeployments, useCreateDeployment } from '../hooks/useDeployments.ts'
+import { useDeviceGroup, useDeviceGroups } from '../hooks/useDeviceGroups.ts'
+import { useDeployment, useCreateDeployment } from '../hooks/useDeployments.ts'
+import { useProducts } from '../hooks/useProducts.ts'
 import CodeEditor from '../components/CodeEditor.tsx'
 import { Button } from '../components/Button.tsx'
 
 export default function Editor() {
-  const { productId, groupId } = useParams<{ productId: string; groupId: string }>()
+  const { groupId } = useParams<{ groupId?: string }>()
   const navigate = useNavigate()
 
-  const { data: groupData, isLoading } = useDeviceGroup(groupId!)
-  const { data: deploymentsData } = useDeployments(groupId!)
-  const createDeployment = useCreateDeployment(groupId!)
+  // Picker state (used only when no groupId)
+  const [selectedProductId, setSelectedProductId] = useState('')
+
+  const { data: productsData } = useProducts()
+  const { data: groupsData } = useDeviceGroups(selectedProductId || undefined)
+
+  // Hydrated state (used only when groupId is present)
+  const { data: groupData, isLoading } = useDeviceGroup(groupId ?? '')
+  // The live code lives on the group's current deployment — fetch it by id.
+  // The deployments LIST omits device_code/agent_code; only GET returns them.
+  const currentDeploymentId =
+    groupData?.data?.relationships?.current_deployment?.id ??
+    groupData?.data?.attributes?.current_deployment ??
+    undefined
+  const { data: currentDeployment } = useDeployment(currentDeploymentId ?? '')
+  const createDeployment = useCreateDeployment(groupId ?? '')
 
   const [deviceCode, setDeviceCode] = useState('')
   const [agentCode, setAgentCode] = useState('')
@@ -19,19 +33,17 @@ export default function Editor() {
   const [lastDeploySha, setLastDeploySha] = useState<string | null>(null)
   const [deployError, setDeployError] = useState<string | null>(null)
 
-  // Load latest deployment code when deployments are fetched
+  // Load the current deployment's code once the GET resolves
   useEffect(() => {
-    const deployments = deploymentsData?.data
-    if (!deployments || deployments.length === 0) return
-    // Most recent first (API returns desc order)
-    const latest = deployments[0]
-    if (latest.attributes.device_code !== undefined)
-      setDeviceCode(latest.attributes.device_code ?? '')
-    if (latest.attributes.agent_code !== undefined)
-      setAgentCode(latest.attributes.agent_code ?? '')
-  }, [deploymentsData])
+    const dep = currentDeployment?.data
+    if (!dep) return
+    setDeviceCode(dep.attributes.device_code ?? '')
+    setAgentCode(dep.attributes.agent_code ?? '')
+  }, [currentDeployment])
 
   const group = groupData?.data
+  // Derive productId from the group's flat relationship shape (not from URL)
+  const productId = group?.relationships?.product?.id
 
   async function handleDeploy() {
     setDeployError(null)
@@ -48,6 +60,70 @@ export default function Editor() {
     }
   }
 
+  // --- Picker (no groupId) ---
+  if (!groupId) {
+    const products = productsData?.data ?? []
+    const groups = groupsData?.data ?? []
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+        {/* Toolbar placeholder to maintain consistent chrome */}
+        <div className="editor-toolbar">
+          <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Editor</span>
+        </div>
+
+        {/* Picker */}
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '1.25rem',
+          }}
+        >
+          <p style={{ color: 'var(--fg-2)', fontSize: 'var(--t-sm)', margin: 0 }}>
+            Select a product and group to open the code editor.
+          </p>
+          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+            <select
+              className="form-input"
+              value={selectedProductId}
+              onChange={(e) => {
+                setSelectedProductId(e.target.value)
+              }}
+            >
+              <option value="">— Product —</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.attributes.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="form-input"
+              value=""
+              disabled={!selectedProductId}
+              onChange={(e) => {
+                if (e.target.value) navigate(`/editor/${e.target.value}`)
+              }}
+            >
+              <option value="">— Group —</option>
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.attributes.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // --- Hydrated (groupId present) ---
   if (isLoading) return <div className="page state-loading">loading…</div>
   if (!group) return null
 

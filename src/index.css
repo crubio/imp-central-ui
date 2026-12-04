@@ -397,6 +397,10 @@ body {
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--bg-2);
   vertical-align: middle;
+  white-space: nowrap;
+}
+.td--wrap {
+  white-space: normal;
 }
 
 /* Badges */
@@ -507,13 +511,45 @@ body {
 }
 
 /* Button primitives */
+.btn {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--fg-1);
+  padding: 0.15rem 0.5rem;
+  font-size: var(--t-xs);
+  font-family: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: var(--fg-1);
+  color: var(--fg-0);
+}
+.btn:focus-visible {
+  outline: 1px solid var(--fg-2);
+  outline-offset: 1px;
+  font-weight: inherit;
+  text-decoration: none;
+}
 .btn--primary {
-  color: var(--accent) !important;
-  border-color: var(--accent) !important;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.btn--primary:hover {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .btn--danger {
-  color: var(--err) !important;
-  border-color: var(--err) !important;
+  color: var(--err);
+  border-color: var(--err);
+}
+.btn--danger:hover {
+  color: var(--err);
+  border-color: var(--err);
 }
 
 /* CopyButton */
@@ -591,8 +627,9 @@ body {
 }
 
 .log-output {
+  height:auto;
   flex: 1;
-  overflow: auto;
+  overflow: scroll;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   background: var(--bg-1);

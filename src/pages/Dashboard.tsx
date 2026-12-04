@@ -21,7 +21,7 @@ function FleetSignalStrip({
   const onlineCount = devices.filter((d) => d.attributes.device_online).length
   const offlineCount = devices.length - onlineCount
   const groupsNoDeploy = groups.filter(
-    (g) => !g.relationships?.current_deployment?.data,
+    (g) => !g.relationships?.current_deployment,
   ).length
 
   return (
@@ -55,13 +55,13 @@ function ProjectCard({
   devices: Device[]
 }) {
   const projectDevices = devices.filter(
-    (d) => d.relationships?.product?.data?.id === product.id,
+    (d) => d.relationships?.product?.id === product.id,
   )
   const onlineCount = projectDevices.filter((d) => d.attributes.device_online).length
   const offlineCount = projectDevices.length - onlineCount
 
   const groupsWithNoDeployment = groups.filter(
-    (g) => !g.relationships?.current_deployment?.data,
+    (g) => !g.relationships?.current_deployment,
   )
 
   return (
@@ -238,7 +238,7 @@ export default function Dashboard() {
                 key={product.id}
                 product={product}
                 groups={groups.filter(
-                  (g) => g.relationships?.product?.data?.id === product.id,
+                  (g) => g.relationships?.product?.id === product.id,
                 )}
                 devices={devices}
               />

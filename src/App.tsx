@@ -49,7 +49,15 @@ export default function App() {
           }
         />
         <Route
-          path="/products/:productId/groups/:groupId/editor"
+          path="/editor"
+          element={
+            <RequireAuth>
+              <Editor />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/editor/:groupId"
           element={
             <RequireAuth>
               <Editor />

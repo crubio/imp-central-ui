@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router'
 import { useProduct } from '../hooks/useProducts.ts'
 import { useDeviceGroups, useCreateDeviceGroup } from '../hooks/useDeviceGroups.ts'
+import { useDevices } from '../hooks/useDevices.ts'
 import { zoneClass, zoneLabel } from '../utils/zones.ts'
 import { Button } from '../components/Button.tsx'
 import { Modal } from '../components/Modal.tsx'
@@ -111,6 +112,7 @@ export default function ProductDetail() {
   const navigate = useNavigate()
   const { data: productData, isLoading, error } = useProduct(productId!)
   const { data: groupsData } = useDeviceGroups(productId!)
+  const { data: devicesData } = useDevices()
   const [showCreateGroup, setShowCreateGroup] = useState(false)
 
   if (isLoading) return <div className="page state-loading">loading…</div>
@@ -120,6 +122,7 @@ export default function ProductDetail() {
   if (!product) return null
 
   const groups = groupsData?.data ?? []
+  const devices = devicesData?.data ?? []
 
   return (
     <div className="page">
@@ -168,6 +171,9 @@ export default function ProductDetail() {
           {groups.map((group) => {
             const cls = zoneClass(group.attributes.type)
             const label = zoneLabel(group.attributes.type)
+            const deviceCount = devices.filter(
+              (d) => d.relationships?.devicegroup?.id === group.id,
+            ).length
             return (
               <div
                 key={group.id}
@@ -181,8 +187,8 @@ export default function ProductDetail() {
                   <div className="zone-card__label">{label}</div>
                   <div className="zone-card__name">{group.attributes.name}</div>
                   <div className="zone-card__meta" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <span>{group.attributes.devices?.total ?? 0} devices</span>
-                    {group.relationships?.current_deployment?.data && (
+                    <span>{deviceCount} device{deviceCount !== 1 ? 's' : ''}</span>
+                    {group.relationships?.current_deployment && (
                       <Badge tone="ok">deployed</Badge>
                     )}
                   </div>
@@ -190,7 +196,7 @@ export default function ProductDetail() {
                 <Button
                   size="small"
                   style={{ marginTop: '0.5rem', alignSelf: 'flex-start' }}
-                  onClick={() => navigate(`/products/${productId}/groups/${group.id}/editor`)}
+                  onClick={() => navigate(`/editor/${group.id}`)}
                 >
                   Edit code
                 </Button>
