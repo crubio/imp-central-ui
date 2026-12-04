@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router'
-import { useDeviceGroup, useDeviceGroups } from '../hooks/useDeviceGroups.ts'
+import { useDeviceGroup, useDeviceGroups, useRestartDevices, useConditionalRestartDevices } from '../hooks/useDeviceGroups.ts'
 import { useDeployment, useCreateDeployment } from '../hooks/useDeployments.ts'
 import { useProducts } from '../hooks/useProducts.ts'
 import CodeEditor from '../components/CodeEditor.tsx'
 import { Button } from '../components/Button.tsx'
+import { MenuButton } from '../components/MenuButton.tsx'
 
 export default function Editor() {
   const { groupId } = useParams<{ groupId?: string }>()
@@ -26,12 +27,18 @@ export default function Editor() {
     undefined
   const { data: currentDeployment } = useDeployment(currentDeploymentId ?? '')
   const createDeployment = useCreateDeployment(groupId ?? '')
+  const restart = useRestartDevices(groupId ?? '')
+  const conditionalRestart = useConditionalRestartDevices(groupId ?? '')
 
   const [deviceCode, setDeviceCode] = useState('')
   const [agentCode, setAgentCode] = useState('')
   const [description, setDescription] = useState('')
   const [lastDeploySha, setLastDeploySha] = useState<string | null>(null)
-  const [deployError, setDeployError] = useState<string | null>(null)
+  const [statusMsg, setStatusMsg] = useState<string | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
+  const [loadedDeviceCode, setLoadedDeviceCode] = useState('')
+  const [loadedAgentCode, setLoadedAgentCode] = useState('')
+  const [confirmRestartAll, setConfirmRestartAll] = useState(false)
 
   // Load the current deployment's code once the GET resolves
   useEffect(() => {
@@ -39,14 +46,21 @@ export default function Editor() {
     if (!dep) return
     setDeviceCode(dep.attributes.device_code ?? '')
     setAgentCode(dep.attributes.agent_code ?? '')
+    setLoadedDeviceCode(dep.attributes.device_code ?? '')
+    setLoadedAgentCode(dep.attributes.agent_code ?? '')
   }, [currentDeployment])
+
+  const dirty = deviceCode !== loadedDeviceCode || agentCode !== loadedAgentCode
+  const busy = createDeployment.isPending || restart.isPending || conditionalRestart.isPending
 
   const group = groupData?.data
   // Derive productId from the group's flat relationship shape (not from URL)
   const productId = group?.relationships?.product?.id
 
   async function handleDeploy() {
-    setDeployError(null)
+    setStatusError(null)
+    setStatusMsg(null)
+    setLastDeploySha(null)
     try {
       const result = await createDeployment.mutateAsync({
         device_code: deviceCode,
@@ -56,7 +70,32 @@ export default function Editor() {
       setLastDeploySha(result.data.attributes.sha ?? result.data.id.slice(0, 8))
       setDescription('')
     } catch (e) {
-      setDeployError((e as Error).message)
+      setStatusError((e as Error).message)
+    }
+  }
+
+  async function handleGraceful() {
+    setStatusError(null)
+    setStatusMsg(null)
+    setLastDeploySha(null)
+    try {
+      await conditionalRestart.mutateAsync()
+      setStatusMsg('Graceful restart sent')
+    } catch (e) {
+      setStatusError((e as Error).message)
+    }
+  }
+
+  async function handleRestartAll() {
+    setStatusError(null)
+    setStatusMsg(null)
+    setLastDeploySha(null)
+    setConfirmRestartAll(false)
+    try {
+      await restart.mutateAsync()
+      setStatusMsg('Restarting all devices')
+    } catch (e) {
+      setStatusError((e as Error).message)
     }
   }
 
@@ -145,8 +184,18 @@ export default function Editor() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginLeft: 'auto' }}>
           {/* Stable status region — fixed width prevents toolbar reflow */}
           <div style={{ width: '260px', fontSize: 'var(--t-xs)', color: 'var(--fg-2)', textAlign: 'right' }}>
-            {deployError ? (
-              <span style={{ color: 'var(--err)' }}>{deployError}</span>
+            {confirmRestartAll ? (
+              <span style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
+                <span>Restart all devices?</span>
+                <Button size="small" variant="danger" onClick={handleRestartAll}>
+                  Confirm
+                </Button>
+                <Button size="small" onClick={() => setConfirmRestartAll(false)}>
+                  Cancel
+                </Button>
+              </span>
+            ) : statusError ? (
+              <span style={{ color: 'var(--err)' }}>{statusError}</span>
             ) : lastDeploySha ? (
               <span>
                 Deployed{' '}
@@ -168,6 +217,8 @@ export default function Editor() {
                   View history
                 </button>
               </span>
+            ) : statusMsg ? (
+              <span>{statusMsg}</span>
             ) : null}
           </div>
           <input
@@ -181,11 +232,28 @@ export default function Editor() {
           <Button
             variant="primary"
             onClick={handleDeploy}
-            disabled={createDeployment.isPending}
+            disabled={!dirty || busy}
             style={{ minWidth: '90px' }}
           >
             {createDeployment.isPending ? 'Deploying…' : 'Deploy'}
           </Button>
+          <MenuButton
+            label="Restart"
+            variant="default"
+            disabled={busy}
+            actions={[
+              {
+                label: 'Graceful restart',
+                description: 'Lets devices finish, then reload',
+                onSelect: handleGraceful,
+              },
+              {
+                label: 'Restart all devices',
+                description: 'Reboots every device now',
+                onSelect: () => setConfirmRestartAll(true),
+              },
+            ]}
+          />
         </div>
       </div>
 
