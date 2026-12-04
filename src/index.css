@@ -708,6 +708,11 @@ body {
   min-width: 180px;
 }
 
+/* webTUI's typography layer adds `ul li:before { content: "- " }`; suppress it here */
+.menu-btn__menu li::before {
+  content: none;
+}
+
 .menu-btn__item {
   display: flex;
   flex-direction: column;
@@ -722,6 +727,9 @@ body {
   text-align: left;
   cursor: pointer;
   gap: 0.1rem;
+  /* webTUI base sets `word-break: break-all` globally; wrap at spaces instead */
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .menu-btn__item:hover:not(:disabled) {
