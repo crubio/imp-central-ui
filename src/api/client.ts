@@ -62,19 +62,17 @@ async function refreshAccessToken(): Promise<string> {
   return data.access_token
 }
 
-export async function request<T>(
-  method: string,
-  path: string,
-  body?: unknown,
-): Promise<T> {
+// Lower-level helper: attaches Bearer token, handles 401→refresh→retry,
+// and returns the raw Response WITHOUT throwing on non-2xx.
+// Throws only on transport failure or failed refresh (same as request()).
+// Does NOT set Content-Type — caller controls it via init.headers.
+export async function authedFetch(path: string, init?: RequestInit): Promise<Response> {
   const token = getToken()
-  const headers: Record<string, string> = {
-    'Content-Type': API_CONTENT_TYPE,
-  }
-  if (token) headers['Authorization'] = `Bearer ${token}`
+  const authHeader: Record<string, string> = token ? { 'Authorization': `Bearer ${token}` } : {}
 
-  const opts: RequestInit = { method, headers }
-  if (body) opts.body = JSON.stringify(body)
+  // Merge auth header first so caller's init.headers can override if needed
+  const headers = { ...authHeader, ...(init?.headers as Record<string, string> | undefined) }
+  const opts: RequestInit = { ...init, headers }
 
   let res = await fetch(`${BASE}${path}`, opts)
 
@@ -89,6 +87,20 @@ export async function request<T>(
       throw new Error('Session expired')
     }
   }
+
+  return res
+}
+
+export async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': API_CONTENT_TYPE }
+  const opts: RequestInit = { method, headers }
+  if (body) opts.body = JSON.stringify(body)
+
+  const res = await authedFetch(path, opts)
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
