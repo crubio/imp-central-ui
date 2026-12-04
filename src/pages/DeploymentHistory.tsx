@@ -8,14 +8,20 @@ import {
   useCreateDeployment,
 } from '../hooks/useDeployments.ts'
 import type { Deployment } from '../api/types.ts'
+import { PageHeader } from '../components/PageHeader.tsx'
+import { DataTable } from '../components/DataTable.tsx'
+import { Badge } from '../components/Badge.tsx'
+import { Button } from '../components/Button.tsx'
+import { sha8, formatDateTime } from '../utils/format.ts'
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleString()
-}
-
-function sha8(deployment: Deployment) {
-  return (deployment.attributes.sha ?? deployment.id).slice(0, 8)
-}
+const COLUMNS = [
+  { key: 'sha', header: 'SHA', width: '7rem' },
+  { key: 'date', header: 'Date', width: '12rem' },
+  { key: 'description', header: 'Description' },
+  { key: 'tags', header: 'Tags', width: '10rem' },
+  { key: 'status', header: 'Status', width: '10rem' },
+  { key: 'actions', header: 'Actions', width: '14rem' },
+]
 
 export default function DeploymentHistory() {
   const { productId, groupId } = useParams<{ productId: string; groupId: string }>()
@@ -71,6 +77,100 @@ export default function DeploymentHistory() {
     }
   }
 
+  function renderCell(d: Deployment, key: string) {
+    const isCurrent = d.id === currentDeploymentId
+    const isFloor = d.id === minSupportedId
+    const canDelete = !d.attributes.flagged && !isCurrent
+
+    if (key === 'sha') {
+      return <span className="mono">{sha8(d)}</span>
+    }
+    if (key === 'date') {
+      return (
+        <span style={{ color: 'var(--fg-2)', fontSize: 'var(--t-xs)', whiteSpace: 'nowrap' }}>
+          {formatDateTime(d.attributes.created_at)}
+        </span>
+      )
+    }
+    if (key === 'description') {
+      return d.attributes.description ? (
+        d.attributes.description
+      ) : (
+        <span style={{ color: 'var(--fg-2)' }}>—</span>
+      )
+    }
+    if (key === 'tags') {
+      return (
+        <>
+          {d.attributes.tags?.map((t) => (
+            <span key={t} className="tag">
+              {t}
+            </span>
+          ))}
+        </>
+      )
+    }
+    if (key === 'status') {
+      return (
+        <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+          {isCurrent && <Badge tone="current">current</Badge>}
+          {isFloor && <Badge tone="floor">floor</Badge>}
+          {d.attributes.flagged && <Badge tone="pinned">pinned</Badge>}
+        </div>
+      )
+    }
+    if (key === 'actions') {
+      return (
+        <div style={{ display: 'flex', gap: '0.4rem' }}>
+          <Button
+            size="small"
+            onClick={() => handlePin(d)}
+            title={d.attributes.flagged ? 'Unpin this deployment' : 'Pin to prevent deletion'}
+          >
+            {d.attributes.flagged ? 'Unpin' : 'Pin'}
+          </Button>
+          {!isCurrent && (
+            <Button size="small" onClick={() => handleRollback(d)}>
+              Rollback
+            </Button>
+          )}
+          {canDelete ? (
+            confirmDelete === d.id ? (
+              <>
+                <Button size="small" variant="danger" onClick={() => handleDelete(d)}>
+                  Confirm
+                </Button>
+                <Button size="small" onClick={() => setConfirmDelete(null)}>
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="small"
+                style={{ color: 'var(--fg-2)' }}
+                onClick={() => setConfirmDelete(d.id)}
+              >
+                Delete
+              </Button>
+            )
+          ) : (
+            <span
+              style={{ fontSize: 'var(--t-xs)', color: 'var(--fg-2)', alignSelf: 'center' }}
+              title={
+                isCurrent
+                  ? 'Cannot delete the current deployment'
+                  : 'Unpin before deleting'
+              }
+            >
+              {isCurrent ? 'Current' : 'Pinned'}
+            </span>
+          )}
+        </div>
+      )
+    }
+    return null
+  }
+
   if (isLoading) return <div className="page state-loading">loading…</div>
   if (error) return <div className="page state-error">Error: {(error as Error).message}</div>
 
@@ -80,167 +180,42 @@ export default function DeploymentHistory() {
         ← {group?.attributes.name ?? 'Group'}
       </Link>
 
-      <div className="page-header">
-        <div>
-          <h1 style={{ margin: '0 0 0.25rem', fontSize: '1.3rem', fontWeight: 700 }}>
-            Deployment History
-          </h1>
-          <div style={{ fontSize: '0.8rem', opacity: 0.5 }}>{group?.attributes.name}</div>
-        </div>
-        <Link
-          to={`/products/${productId}/groups/${groupId}/editor`}
-          style={{ textDecoration: 'none' }}
-        >
-          <button box-="" size-="small">
-            Edit code
-          </button>
-        </Link>
-      </div>
+      <PageHeader
+        title="Deployment History"
+        meta={group?.attributes.name}
+        actions={
+          <Link
+            to={`/products/${productId}/groups/${groupId}/editor`}
+            style={{ textDecoration: 'none' }}
+          >
+            <Button size="small">Edit code</Button>
+          </Link>
+        }
+      />
 
       {actionError && (
         <div
           style={{
             marginBottom: '1rem',
             padding: '0.5rem 0.75rem',
-            background: 'rgba(255, 183, 77, 0.1)',
-            border: '1px solid #ffb74d',
-            color: '#ffb74d',
-            fontSize: '0.8rem',
+            background: 'color-mix(in srgb, var(--warn) 7%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--warn) 30%, transparent)',
+            color: 'var(--warn)',
+            fontSize: 'var(--t-xs)',
           }}
         >
           {actionError}
         </div>
       )}
 
-      {deployments.length === 0 ? (
-        <div className="state-empty">No deployments yet.</div>
-      ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr
-              style={{
-                fontSize: '0.7rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                opacity: 0.5,
-                textAlign: 'left',
-              }}
-            >
-              <th className="th">SHA</th>
-              <th className="th">Date</th>
-              <th className="th">Description</th>
-              <th className="th">Tags</th>
-              <th className="th">Status</th>
-              <th className="th">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {deployments.map((d) => {
-              const isCurrent = d.id === currentDeploymentId
-              const isFloor = d.id === minSupportedId
-              const canDelete = !d.attributes.flagged && !isCurrent
-
-              return (
-                <tr
-                  key={d.id}
-                  style={{
-                    fontSize: '0.85rem',
-                    background: isCurrent ? 'rgba(79,195,247,0.05)' : 'transparent',
-                  }}
-                >
-                  <td className="td" style={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>
-                    {sha8(d)}
-                  </td>
-                  <td className="td" style={{ opacity: 0.6, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
-                    {formatDate(d.attributes.created_at)}
-                  </td>
-                  <td className="td" style={{ maxWidth: '240px', opacity: 0.8 }}>
-                    {d.attributes.description || <span style={{ opacity: 0.3 }}>—</span>}
-                  </td>
-                  <td className="td">
-                    {d.attributes.tags?.map((t) => (
-                      <span key={t} className="tag">
-                        {t}
-                      </span>
-                    ))}
-                  </td>
-                  <td className="td">
-                    <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                      {isCurrent && <span className="badge badge--dev">current</span>}
-                      {isFloor && <span className="badge badge--test">floor</span>}
-                      {d.attributes.flagged && (
-                        <span className="badge badge--prod">pinned</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="td">
-                    <div style={{ display: 'flex', gap: '0.4rem' }}>
-                      <button
-                        box-=""
-                        size-="small"
-                        onClick={() => handlePin(d)}
-                        title={d.attributes.flagged ? 'Unpin this deployment' : 'Pin to prevent deletion'}
-                      >
-                        {d.attributes.flagged ? 'Unpin' : 'Pin'}
-                      </button>
-                      {!isCurrent && (
-                        <button
-                          box-=""
-                          size-="small"
-                          onClick={() => handleRollback(d)}
-                        >
-                          Rollback
-                        </button>
-                      )}
-                      {canDelete ? (
-                        confirmDelete === d.id ? (
-                          <>
-                            <button
-                              box-=""
-                              size-="small"
-                              style={{ color: '#ff7043' }}
-                              onClick={() => handleDelete(d)}
-                            >
-                              Confirm
-                            </button>
-                            <button
-                              box-=""
-                              size-="small"
-                              onClick={() => setConfirmDelete(null)}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            box-=""
-                            size-="small"
-                            style={{ opacity: 0.5 }}
-                            onClick={() => setConfirmDelete(d.id)}
-                          >
-                            Delete
-                          </button>
-                        )
-                      ) : (
-                        <span
-                          style={{ fontSize: '0.7rem', opacity: 0.3, alignSelf: 'center' }}
-                          title={
-                            isCurrent
-                              ? 'Cannot delete the current deployment'
-                              : 'Unpin before deleting'
-                          }
-                        >
-                          {isCurrent ? 'Current' : 'Pinned'}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      )}
+      <DataTable
+        columns={COLUMNS}
+        rows={deployments}
+        renderCell={renderCell}
+        getRowKey={(d) => d.id}
+        getRowClassName={(d) => (d.id === currentDeploymentId ? 'row--current' : undefined)}
+        empty="No deployments yet."
+      />
     </div>
   )
 }

@@ -11,10 +11,11 @@ export interface DataTableProps<T> {
   rows: T[]
   renderCell: (row: T, key: string) => ReactNode
   getRowKey: (row: T) => string
+  getRowClassName?: (row: T) => string | undefined
   empty: ReactNode
 }
 
-export function DataTable<T>({ columns, rows, renderCell, getRowKey, empty }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, renderCell, getRowKey, getRowClassName, empty }: DataTableProps<T>) {
   if (rows.length === 0) {
     return <div className="data-table-empty">{empty}</div>
   }
@@ -36,7 +37,7 @@ export function DataTable<T>({ columns, rows, renderCell, getRowKey, empty }: Da
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={getRowKey(row)}>
+          <tr key={getRowKey(row)} className={getRowClassName ? getRowClassName(row) : undefined}>
             {columns.map((col) => (
               <td key={col.key} className="td">
                 {renderCell(row, col.key)}
