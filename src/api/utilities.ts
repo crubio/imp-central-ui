@@ -46,7 +46,7 @@ export const utilitiesApi = {
         line: item.row,
         column: item.column,
         message: item.text,
-        severity: item.type,
+        severity: item.type === 'warning' ? 'warning' : 'error',
         target,
       }))
     }
