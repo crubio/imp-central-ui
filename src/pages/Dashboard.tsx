@@ -1,99 +1,119 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { useProducts, useCreateProduct } from '../hooks/useProducts.ts'
 import { useDeviceGroups } from '../hooks/useDeviceGroups.ts'
+import { useDevices } from '../hooks/useDevices.ts'
 import { zoneClass, zoneLabel } from '../utils/zones.ts'
 import { Button } from '../components/Button.tsx'
+import { Badge } from '../components/Badge.tsx'
+import { StatusDot } from '../components/StatusDot.tsx'
 import { Modal } from '../components/Modal.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
-import type { Product, DeviceGroup } from '../api/types.ts'
+import type { Product, DeviceGroup, Device } from '../api/types.ts'
 
-function ProductCard({ product, groups }: { product: Product; groups: DeviceGroup[] }) {
-  const navigate = useNavigate()
+function FleetSignalStrip({
+  devices,
+  groups,
+}: {
+  devices: Device[]
+  groups: DeviceGroup[]
+}) {
+  const onlineCount = devices.filter((d) => d.attributes.device_online).length
+  const offlineCount = devices.length - onlineCount
+  const groupsNoDeploy = groups.filter(
+    (g) => !g.relationships?.current_deployment?.data,
+  ).length
 
-  const totalDevices = groups.reduce(
-    (sum, g) => sum + (g.attributes.devices?.total ?? 0),
-    0,
+  return (
+    <div className="signal-strip">
+      <span className="signal-strip__label">FLEET</span>
+      <span className="signal-strip__stat">
+        <StatusDot online={true} />
+        {onlineCount} online
+      </span>
+      <span className="signal-strip__stat">
+        <StatusDot online={false} />
+        {offlineCount} offline
+      </span>
+      <span className="signal-strip__rule" aria-hidden="true" />
+      {groupsNoDeploy > 0 && (
+        <span className="signal-strip__attention">
+          {groupsNoDeploy} group{groupsNoDeploy !== 1 ? 's' : ''} have no deployment
+        </span>
+      )}
+    </div>
   )
+}
+
+function ProjectCard({
+  product,
+  groups,
+  devices,
+}: {
+  product: Product
+  groups: DeviceGroup[]
+  devices: Device[]
+}) {
+  const projectDevices = devices.filter(
+    (d) => d.relationships?.product?.data?.id === product.id,
+  )
+  const onlineCount = projectDevices.filter((d) => d.attributes.device_online).length
+  const offlineCount = projectDevices.length - onlineCount
+
   const groupsWithNoDeployment = groups.filter(
     (g) => !g.relationships?.current_deployment?.data,
   )
 
   return (
-    <div
-      className="product-card"
-      onClick={() => navigate(`/products/${product.id}`)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' && navigate(`/products/${product.id}`)}
-    >
-      <div className="product-card__header">
-        <div className="product-card__icon">◈</div>
-        <div>
-          <div className="product-card__title">{product.attributes.name}</div>
-          <div className="product-card__id">
-            {product.id.slice(0, 8)}
-            <span style={{ opacity: 0.3 }}> · </span>
-            {groups.length} group{groups.length !== 1 ? 's' : ''}
-            <span style={{ opacity: 0.3 }}> · </span>
-            {totalDevices} device{totalDevices !== 1 ? 's' : ''}
-          </div>
+    <Link to={`/products/${product.id}`} className="project-card" aria-label={product.attributes.name}>
+      <div className="project-card__header">
+        <div className="project-card__icon">◈</div>
+        <div className="project-card__info">
+          <div className="project-card__title">{product.attributes.name}</div>
           {product.attributes.description && (
-            <div className="product-card__desc">{product.attributes.description}</div>
+            <div className="project-card__desc">{product.attributes.description}</div>
           )}
         </div>
       </div>
 
+      <div className="project-card__meta">
+        <span className="project-card__meta-item">
+          <span className="project-card__meta-label">Groups</span>
+          <span className="project-card__meta-value">{groups.length}</span>
+        </span>
+        <span className="project-card__meta-sep" aria-hidden="true" />
+        <span className="project-card__meta-item">
+          <StatusDot online={true} />
+          <span className="project-card__meta-value">{onlineCount}</span>
+        </span>
+        <span className="project-card__meta-item">
+          <StatusDot online={false} />
+          <span className="project-card__meta-value">{offlineCount}</span>
+        </span>
+      </div>
+
       {groupsWithNoDeployment.length > 0 && (
-        <div
-          style={{
-            fontSize: '0.72rem',
-            color: '#ffb74d',
-            padding: '0.3rem 0.5rem',
-            border: '1px solid rgba(255,183,77,0.3)',
-            background: 'rgba(255,183,77,0.07)',
-          }}
-        >
+        <div className="project-card__warn">
           {groupsWithNoDeployment.length} group
           {groupsWithNoDeployment.length !== 1 ? 's' : ''} with no deployment
         </div>
       )}
 
-      <div className="product-card__zones">
+      <div className="project-card__zones">
         {groups.slice(0, 3).map((group) => {
           const cls = zoneClass(group.attributes.type)
           const label = zoneLabel(group.attributes.type)
           return (
-            <div
-              key={group.id}
-              className={`zone-card zone-card--${cls}`}
-              onClick={(e) => {
-                e.stopPropagation()
-                navigate(`/products/${product.id}/groups/${group.id}`)
-              }}
-            >
-              <div className="zone-card__label">{label}</div>
-              <div className="zone-card__name">{group.attributes.name}</div>
-              <div className="zone-card__meta">
-                {group.attributes.devices?.total ?? 0} devices
-              </div>
-            </div>
+            <Badge key={group.id} tone={cls as 'dev' | 'test' | 'prod' | 'dut'}>
+              {label} · {group.attributes.name}
+            </Badge>
           )
         })}
         {groups.length === 0 && (
-          <div
-            style={{
-              gridColumn: '1/-1',
-              fontSize: '0.75rem',
-              opacity: 0.4,
-              padding: '0.5rem 0',
-            }}
-          >
-            No groups yet
-          </div>
+          <span className="project-card__no-groups">No groups yet</span>
         )}
       </div>
-    </div>
+    </Link>
   )
 }
 
@@ -166,6 +186,7 @@ function CreateProjectModal({ onClose }: { onClose: () => void }) {
 export default function Dashboard() {
   const { data: productsData, isLoading, error } = useProducts()
   const { data: groupsData } = useDeviceGroups()
+  const { data: devicesData } = useDevices()
   const [showCreate, setShowCreate] = useState(false)
 
   if (isLoading) return <div className="page state-loading">loading…</div>
@@ -173,15 +194,16 @@ export default function Dashboard() {
   if (error)
     return (
       <div className="page">
-        <div style={{ padding: '2rem', color: '#ffb74d', fontSize: '0.875rem' }}>
+        <div style={{ padding: '2rem', color: 'var(--warn)', fontSize: '0.875rem' }}>
           <div style={{ fontWeight: 700, marginBottom: '0.5rem' }}>Failed to load projects</div>
-          <div style={{ fontFamily: 'monospace', opacity: 0.8 }}>{(error as Error).message}</div>
+          <div style={{ fontFamily: 'monospace', color: 'var(--fg-2)' }}>{(error as Error).message}</div>
         </div>
       </div>
     )
 
   const products = productsData?.data ?? []
   const groups = groupsData?.data ?? []
+  const devices = devicesData?.data ?? []
 
   return (
     <div className="page">
@@ -198,9 +220,9 @@ export default function Dashboard() {
 
       {products.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '4rem 2rem' }}>
-          <div style={{ fontSize: '1.5rem', marginBottom: '0.75rem', opacity: 0.3 }}>◈</div>
+          <div style={{ fontSize: '1.5rem', marginBottom: '0.75rem', color: 'var(--fg-2)' }}>◈</div>
           <div style={{ fontWeight: 700, marginBottom: '0.5rem' }}>No projects yet</div>
-          <div style={{ opacity: 0.5, fontSize: '0.875rem', marginBottom: '1.5rem' }}>
+          <div style={{ color: 'var(--fg-2)', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
             A project holds your device groups and deployments.
           </div>
           <Button onClick={() => setShowCreate(true)}>
@@ -208,17 +230,21 @@ export default function Dashboard() {
           </Button>
         </div>
       ) : (
-        <div className="grid-cards">
-          {products.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              groups={groups.filter(
-                (g) => g.relationships?.product?.data?.id === product.id,
-              )}
-            />
-          ))}
-        </div>
+        <>
+          <FleetSignalStrip devices={devices} groups={groups} />
+          <div className="grid-cards">
+            {products.map((product) => (
+              <ProjectCard
+                key={product.id}
+                product={product}
+                groups={groups.filter(
+                  (g) => g.relationships?.product?.data?.id === product.id,
+                )}
+                devices={devices}
+              />
+            ))}
+          </div>
+        </>
       )}
     </div>
   )
