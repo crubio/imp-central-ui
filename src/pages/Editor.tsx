@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useParams, Link, useNavigate } from 'react-router'
 import { useDeviceGroup, useDeviceGroups, useRestartDevices, useConditionalRestartDevices } from '../hooks/useDeviceGroups.ts'
 import { useDeployment, useCreateDeployment } from '../hooks/useDeployments.ts'
@@ -54,16 +54,40 @@ export default function Editor() {
     setLoadedAgentCode(dep.attributes.agent_code ?? '')
   }, [currentDeployment])
 
+  const deviceDiagnostics = useMemo(
+    () =>
+      diagnostics
+        .filter((d) => d.target === 'device_code')
+        .map(({ line, column, message, severity }) => ({ line, column, message, severity })),
+    [diagnostics],
+  )
+
+  const agentDiagnostics = useMemo(
+    () =>
+      diagnostics
+        .filter((d) => d.target === 'agent_code')
+        .map(({ line, column, message, severity }) => ({ line, column, message, severity })),
+    [diagnostics],
+  )
+
   const dirty = deviceCode !== loadedDeviceCode || agentCode !== loadedAgentCode
   const busy = createDeployment.isPending || restart.isPending || conditionalRestart.isPending || checking
 
-  async function runSyntaxCheck(): Promise<{ diagnostics: SyntaxDiagnostic[]; hasError: boolean }> {
+  async function runSyntaxCheck(): Promise<{ diagnostics: SyntaxDiagnostic[]; hasError: boolean; failed: string[] }> {
     const checks: Promise<SyntaxDiagnostic[]>[] = []
     if (deviceCode) checks.push(utilitiesApi.syntaxCheck('device_code', deviceCode))
     if (agentCode) checks.push(utilitiesApi.syntaxCheck('agent_code', agentCode))
-    const results = await Promise.all(checks)
-    const all = results.flat()
-    return { diagnostics: all, hasError: all.some((d) => d.severity === 'error') }
+    const settled = await Promise.allSettled(checks)
+    const diagnostics: SyntaxDiagnostic[] = []
+    const failed: string[] = []
+    for (const result of settled) {
+      if (result.status === 'fulfilled') {
+        diagnostics.push(...result.value)
+      } else {
+        failed.push((result.reason as Error).message)
+      }
+    }
+    return { diagnostics, hasError: diagnostics.some((d) => d.severity === 'error'), failed }
   }
 
   const group = groupData?.data
@@ -76,11 +100,15 @@ export default function Editor() {
     setLastDeploySha(null)
     setChecking(true)
     try {
-      const { diagnostics: diags, hasError } = await runSyntaxCheck()
+      const { diagnostics: diags, hasError, failed } = await runSyntaxCheck()
       setDiagnostics(diags)
       if (hasError) {
         const errorCount = diags.filter((d) => d.severity === 'error').length
         setStatusError(`Can't deploy — ${errorCount} ${errorCount === 1 ? 'error' : 'errors'}`)
+        return
+      }
+      if (failed.length > 0) {
+        setStatusError(`Can't deploy — check failed: ${failed[0]}`)
         return
       }
       setDiagnostics([])
@@ -104,16 +132,20 @@ export default function Editor() {
     setLastDeploySha(null)
     setChecking(true)
     try {
-      const { diagnostics: diags, hasError } = await runSyntaxCheck()
+      const { diagnostics: diags, hasError, failed } = await runSyntaxCheck()
       setDiagnostics(diags)
-      const errorCount = diags.filter((d) => d.severity === 'error').length
-      const warnCount = diags.filter((d) => d.severity === 'warning').length
-      if (hasError) {
-        setStatusMsg(`${errorCount} ${errorCount === 1 ? 'error' : 'errors'}`)
-      } else if (warnCount > 0) {
-        setStatusMsg(`No errors — ${warnCount} ${warnCount === 1 ? 'warning' : 'warnings'}`)
+      if (failed.length > 0) {
+        setStatusError(`Check failed: ${failed[0]}`)
       } else {
-        setStatusMsg('No syntax errors')
+        const errorCount = diags.filter((d) => d.severity === 'error').length
+        const warnCount = diags.filter((d) => d.severity === 'warning').length
+        if (hasError) {
+          setStatusMsg(`${errorCount} ${errorCount === 1 ? 'error' : 'errors'}`)
+        } else if (warnCount > 0) {
+          setStatusMsg(`No errors — ${warnCount} ${warnCount === 1 ? 'warning' : 'warnings'}`)
+        } else {
+          setStatusMsg('No syntax errors')
+        }
       }
     } catch (e) {
       setStatusError((e as Error).message)
@@ -325,9 +357,7 @@ export default function Editor() {
             label="Device code"
             value={deviceCode}
             onChange={setDeviceCode}
-            diagnostics={diagnostics
-              .filter((d) => d.target === 'device_code')
-              .map(({ line, column, message, severity }) => ({ line, column, message, severity }))}
+            diagnostics={deviceDiagnostics}
           />
         </div>
         <div style={{ flex: 1, overflow: 'hidden' }}>
@@ -335,9 +365,7 @@ export default function Editor() {
             label="Agent code"
             value={agentCode}
             onChange={setAgentCode}
-            diagnostics={diagnostics
-              .filter((d) => d.target === 'agent_code')
-              .map(({ line, column, message, severity }) => ({ line, column, message, severity }))}
+            diagnostics={agentDiagnostics}
           />
         </div>
       </div>
