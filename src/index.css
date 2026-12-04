@@ -1,4 +1,21 @@
 :root {
+  /* neutrals */
+  --bg-0: #0c0f11;
+  --bg-1: #12171a;
+  --bg-2: #1a2125;
+  --line: #27323a;
+  --fg-2: #7d8c94;
+  --fg-1: #aab7be;
+  --fg-0: #e8eef1;
+  /* accent (reserved) */
+  --accent: #21abd4;
+  --accent-dim: #16718c;
+  /* status */
+  --ok: #4ec9a5;
+  --warn: #e0a458;
+  --down: #5a6b73;
+  --err: #e06c5a;
+  /* zones — UNCHANGED from v1 */
   --zone-dev: #4fc3f7;
   --zone-test: #ffb74d;
   --zone-prod: #81c784;
@@ -7,10 +24,40 @@
   --zone-test-muted: rgba(255, 183, 77, 0.1);
   --zone-prod-muted: rgba(129, 199, 132, 0.1);
   --zone-dut-muted: rgba(158, 158, 158, 0.1);
+  /* typefaces */
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* type scale */
+  --t-xs: 0.75rem;
+  --t-sm: 0.8125rem;
+  --t-base: 0.9375rem;
+  --t-md: 1.125rem;
+  --t-lg: 1.5rem;
+  --t-xl: 2rem;
+  /* spacing */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
 }
 
 body {
   margin: 0;
+  background: var(--bg-0);
+  color: var(--fg-1);
+  font-family: var(--font-sans);
+  font-size: var(--t-base);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 #root {
