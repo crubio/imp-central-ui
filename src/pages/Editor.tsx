@@ -26,7 +26,7 @@ export default function Editor() {
     groupData?.data?.attributes?.current_deployment ??
     undefined
   const { data: currentDeployment } = useDeployment(currentDeploymentId ?? '')
-  const createDeployment = useCreateDeployment(groupId ?? '')
+  const createDeployment = useCreateDeployment(groupId ?? '', groupData?.data?.attributes?.type)
   const restart = useRestartDevices(groupId ?? '')
   const conditionalRestart = useConditionalRestartDevices(groupId ?? '')
 
@@ -244,7 +244,7 @@ export default function Editor() {
             actions={[
               {
                 label: 'Graceful restart',
-                description: 'Lets devices finish, then reload',
+                description: 'Lets devices decide when to reboot',
                 onSelect: handleGraceful,
               },
               {

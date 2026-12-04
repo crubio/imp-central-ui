@@ -31,7 +31,7 @@ export default function DeploymentHistory() {
   const { data: deploymentsData, isLoading, error } = useDeployments(groupId!)
   const updateDeployment = useUpdateDeployment()
   const deleteDeployment = useDeleteDeployment(groupId!)
-  const createDeployment = useCreateDeployment(groupId!)
+  const createDeployment = useCreateDeployment(groupId!, groupData?.data?.attributes?.type)
 
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
