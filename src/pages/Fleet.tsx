@@ -155,6 +155,9 @@ export default function Fleet() {
       if (!group) {
         return <span style={{ color: 'var(--fg-2)' }}>Unassigned</span>
       }
+      if (!productId) {
+        return <span style={{ color: 'var(--fg-1)' }}>{group.attributes.name}</span>
+      }
       return (
         <button
           type="button"
