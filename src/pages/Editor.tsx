@@ -6,6 +6,8 @@ import { useProducts } from '../hooks/useProducts.ts'
 import CodeEditor from '../components/CodeEditor.tsx'
 import { Button } from '../components/Button.tsx'
 import { MenuButton } from '../components/MenuButton.tsx'
+import { utilitiesApi } from '../api/utilities.ts'
+import type { SyntaxDiagnostic } from '../api/utilities.ts'
 
 export default function Editor() {
   const { groupId } = useParams<{ groupId?: string }>()
@@ -39,6 +41,8 @@ export default function Editor() {
   const [loadedDeviceCode, setLoadedDeviceCode] = useState('')
   const [loadedAgentCode, setLoadedAgentCode] = useState('')
   const [confirmRestartAll, setConfirmRestartAll] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const [diagnostics, setDiagnostics] = useState<SyntaxDiagnostic[]>([])
 
   // Load the current deployment's code once the GET resolves
   useEffect(() => {
@@ -51,7 +55,16 @@ export default function Editor() {
   }, [currentDeployment])
 
   const dirty = deviceCode !== loadedDeviceCode || agentCode !== loadedAgentCode
-  const busy = createDeployment.isPending || restart.isPending || conditionalRestart.isPending
+  const busy = createDeployment.isPending || restart.isPending || conditionalRestart.isPending || checking
+
+  async function runSyntaxCheck(): Promise<{ diagnostics: SyntaxDiagnostic[]; hasError: boolean }> {
+    const checks: Promise<SyntaxDiagnostic[]>[] = []
+    if (deviceCode) checks.push(utilitiesApi.syntaxCheck('device_code', deviceCode))
+    if (agentCode) checks.push(utilitiesApi.syntaxCheck('agent_code', agentCode))
+    const results = await Promise.all(checks)
+    const all = results.flat()
+    return { diagnostics: all, hasError: all.some((d) => d.severity === 'error') }
+  }
 
   const group = groupData?.data
   // Derive productId from the group's flat relationship shape (not from URL)
@@ -61,7 +74,16 @@ export default function Editor() {
     setStatusError(null)
     setStatusMsg(null)
     setLastDeploySha(null)
+    setChecking(true)
     try {
+      const { diagnostics: diags, hasError } = await runSyntaxCheck()
+      setDiagnostics(diags)
+      if (hasError) {
+        const errorCount = diags.filter((d) => d.severity === 'error').length
+        setStatusError(`Can't deploy — ${errorCount} ${errorCount === 1 ? 'error' : 'errors'}`)
+        return
+      }
+      setDiagnostics([])
       const result = await createDeployment.mutateAsync({
         device_code: deviceCode,
         agent_code: agentCode,
@@ -71,6 +93,32 @@ export default function Editor() {
       setDescription('')
     } catch (e) {
       setStatusError((e as Error).message)
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  async function handleCheck() {
+    setStatusError(null)
+    setStatusMsg(null)
+    setLastDeploySha(null)
+    setChecking(true)
+    try {
+      const { diagnostics: diags, hasError } = await runSyntaxCheck()
+      setDiagnostics(diags)
+      const errorCount = diags.filter((d) => d.severity === 'error').length
+      const warnCount = diags.filter((d) => d.severity === 'warning').length
+      if (hasError) {
+        setStatusMsg(`${errorCount} ${errorCount === 1 ? 'error' : 'errors'}`)
+      } else if (warnCount > 0) {
+        setStatusMsg(`No errors — ${warnCount} ${warnCount === 1 ? 'warning' : 'warnings'}`)
+      } else {
+        setStatusMsg('No syntax errors')
+      }
+    } catch (e) {
+      setStatusError((e as Error).message)
+    } finally {
+      setChecking(false)
     }
   }
 
@@ -230,6 +278,13 @@ export default function Editor() {
             style={{ width: '220px', padding: '0.3rem 0.6rem' }}
           />
           <Button
+            variant="default"
+            onClick={handleCheck}
+            disabled={busy || (!deviceCode && !agentCode)}
+          >
+            {checking ? 'Checking…' : 'Check'}
+          </Button>
+          <Button
             variant="primary"
             onClick={handleDeploy}
             disabled={!dirty || busy}
@@ -266,10 +321,24 @@ export default function Editor() {
             overflow: 'hidden',
           }}
         >
-          <CodeEditor label="Device code" value={deviceCode} onChange={setDeviceCode} />
+          <CodeEditor
+            label="Device code"
+            value={deviceCode}
+            onChange={setDeviceCode}
+            diagnostics={diagnostics
+              .filter((d) => d.target === 'device_code')
+              .map(({ line, column, message, severity }) => ({ line, column, message, severity }))}
+          />
         </div>
         <div style={{ flex: 1, overflow: 'hidden' }}>
-          <CodeEditor label="Agent code" value={agentCode} onChange={setAgentCode} />
+          <CodeEditor
+            label="Agent code"
+            value={agentCode}
+            onChange={setAgentCode}
+            diagnostics={diagnostics
+              .filter((d) => d.target === 'agent_code')
+              .map(({ line, column, message, severity }) => ({ line, column, message, severity }))}
+          />
         </div>
       </div>
     </div>
