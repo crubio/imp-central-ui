@@ -218,7 +218,6 @@ body {
   transition: border-color 0.15s;
   text-decoration: none;
   color: inherit;
-  display: flex;
 }
 
 .project-card:hover { border-color: var(--fg-0); }
