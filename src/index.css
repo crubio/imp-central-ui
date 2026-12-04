@@ -627,9 +627,9 @@ body {
 }
 
 .log-output {
-  height:auto;
   flex: 1;
-  overflow: scroll;
+  min-height: 0;
+  overflow: auto;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   background: var(--bg-1);
@@ -658,6 +658,25 @@ body {
 .log-line__device {
   flex-shrink: 0;
   min-width: 6rem;
+}
+
+.log-line__env {
+  flex-shrink: 0;
+  align-self: center;
+  font-size: 0.65rem;
+  padding: 0 0.3rem;
+  line-height: 1.4;
+}
+
+.log-line__source {
+  flex-shrink: 0;
+  min-width: 5rem;
+  color: var(--fg-2);
+}
+
+.log-line--error .log-line__msg,
+.log-line--error .log-line__source {
+  color: var(--err);
 }
 
 .log-line__msg {

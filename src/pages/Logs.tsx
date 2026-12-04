@@ -4,12 +4,45 @@ import { logStreamsApi } from '../api/logStreams.ts'
 import { devicesApi } from '../api/devices.ts'
 import { useDevices } from '../hooks/useDevices.ts'
 import { Button } from '../components/Button.tsx'
+import { envZoneClass } from '../utils/zones.ts'
 
 interface LogLine {
   deviceId: string
   message: string
   ts: number
-  type: string
+  type: string // log source/type, e.g. 'agent.log', 'server.log', 'server.error', 'status'
+  env: string // deployment environment the device is running, e.g. 'development'
+}
+
+/**
+ * Cap retained lines so a long-running stream doesn't grow the array (and DOM)
+ * without bound. Oldest lines drop off the top; for more, tail the logs via the API.
+ */
+const MAX_LINES = 1000
+
+/**
+ * impCentral log-stream lines arrive as a single space-delimited string, not JSON:
+ *   <device_id> <ISO-8601 ts> <environment> <type> <message…>
+ * e.g. "233a1c2665a841ee 2026-12-04T23:06:30.751Z development agent.log Saving data..."
+ * Only the first four fields are split off; the message may contain spaces (and may be
+ * empty, e.g. a bare status line). Lines that don't match fall back to raw display.
+ */
+const LOG_RE = /^(\S+)\s+(\S+)\s+(\S+)\s+(\S+)(?:\s+([\s\S]*))?$/
+
+function parseLogLine(raw: string): LogLine {
+  const m = raw.match(LOG_RE)
+  if (m) {
+    const ts = Date.parse(m[2])
+    if (!Number.isNaN(ts)) {
+      return { deviceId: m[1], ts, env: m[3], type: m[4], message: m[5] ?? '' }
+    }
+  }
+  return { deviceId: 'unknown', ts: Date.now(), env: '', type: 'raw', message: raw }
+}
+
+/** Groups a log type into a style bucket: '.error' types read as errors. */
+function logKind(type: string): 'error' | 'normal' {
+  return type.endsWith('.error') ? 'error' : 'normal'
 }
 
 /**
@@ -66,23 +99,7 @@ export default function Logs() {
       evsRef.current = evs
 
       evs.addEventListener('message', (e: MessageEvent) => {
-        try {
-          const payload = JSON.parse(e.data)
-          setLines((prev) => [
-            ...prev,
-            {
-              deviceId: payload.device_id ?? 'unknown',
-              message: payload.message ?? e.data,
-              ts: payload.ts ?? Date.now(),
-              type: payload.type ?? 'message',
-            },
-          ])
-        } catch {
-          setLines((prev) => [
-            ...prev,
-            { deviceId: 'unknown', message: e.data, ts: Date.now(), type: 'raw' },
-          ])
-        }
+        setLines((prev) => [...prev, parseLogLine(e.data)].slice(-MAX_LINES))
       })
 
       evs.addEventListener('state_change', (e: MessageEvent) => {
@@ -177,7 +194,7 @@ export default function Logs() {
       : 'Idle'
 
   return (
-    <div className="page" style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 48px)' }}>
+    <div className="page" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
       <div className="page-header">
         <h1 className="page-header__title">Logs</h1>
         <div className="page-header__actions">
@@ -297,20 +314,31 @@ export default function Logs() {
               : 'Waiting for log output…'}
           </div>
         )}
-        {filtered.map((line, i) => (
-          <div key={i} className="log-line">
-            <span className="log-line__ts">
-              {new Date(line.ts).toLocaleTimeString()}
-            </span>
-            <span
-              className="log-line__device"
-              style={{ color: getColor(line.deviceId) }}
-            >
-              {deviceName(line.deviceId)}
-            </span>
-            <span className="log-line__msg">{line.message}</span>
-          </div>
-        ))}
+        {filtered.map((line, i) => {
+          const zone = line.env ? envZoneClass(line.env) : null
+          return (
+            <div key={i} className={`log-line log-line--${logKind(line.type)}`}>
+              <span className="log-line__ts">
+                {new Date(line.ts).toLocaleTimeString()}
+              </span>
+              <span
+                className="log-line__device"
+                style={{ color: getColor(line.deviceId) }}
+              >
+                {deviceName(line.deviceId)}
+              </span>
+              {line.env && (
+                <span
+                  className={`log-line__env zone-badge${zone ? ` zone-badge--${zone}` : ''}`}
+                >
+                  {line.env}
+                </span>
+              )}
+              <span className="log-line__source">{line.type}</span>
+              <span className="log-line__msg">{line.message}</span>
+            </div>
+          )
+        })}
         <div ref={logEndRef} />
       </div>
     </div>
