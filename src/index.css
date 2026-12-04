@@ -41,6 +41,12 @@
   --sp-4: 1rem;
   --sp-5: 1.5rem;
   --sp-6: 2rem;
+  /* log stream device colors */
+  --log-1: #4fc3f7;
+  --log-2: #81c784;
+  --log-3: #ffb74d;
+  --log-4: #ce93d8;
+  --log-5: #f48fb1;
 }
 
 body {
@@ -512,4 +518,118 @@ body {
 }
 .data-table tr.row--current {
   background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+/* Logs page */
+.log-connection-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--t-xs);
+  color: var(--fg-2);
+}
+
+.log-connection-pill__dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.log-connection-pill--open .log-connection-pill__dot { background: var(--ok); }
+.log-connection-pill--open { color: var(--ok); }
+.log-connection-pill--connecting .log-connection-pill__dot { background: var(--warn); }
+.log-connection-pill--connecting { color: var(--warn); }
+.log-connection-pill--closed .log-connection-pill__dot { background: var(--down); }
+.log-connection-pill--closed { color: var(--fg-2); }
+.log-connection-pill--idle .log-connection-pill__dot { background: var(--down); }
+.log-connection-pill--idle { color: var(--fg-2); }
+
+.log-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0.2rem var(--sp-2);
+  border: 1px solid;
+  font-size: var(--t-xs);
+}
+
+.log-chip__btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  padding: 0 0.1rem;
+  line-height: 1;
+  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+.log-chip__btn:disabled {
+  color: var(--fg-2);
+  cursor: default;
+}
+
+.log-output {
+  flex: 1;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  padding: var(--sp-2);
+  line-height: 1.6;
+}
+
+.log-output__empty {
+  color: var(--fg-2);
+  padding: var(--sp-4);
+  text-align: center;
+}
+
+.log-line {
+  display: flex;
+  gap: var(--sp-3);
+}
+
+.log-line__ts {
+  color: var(--fg-2);
+  flex-shrink: 0;
+  min-width: 5rem;
+}
+
+.log-line__device {
+  flex-shrink: 0;
+  min-width: 6rem;
+}
+
+.log-line__msg {
+  word-break: break-all;
+}
+
+.log-error-banner {
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  background: color-mix(in srgb, var(--warn) 7%, transparent);
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  font-size: var(--t-sm);
+}
+
+.log-toolbar {
+  margin-bottom: var(--sp-2);
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+}
+
+.log-autoscroll-label {
+  font-size: var(--t-xs);
+  color: var(--fg-2);
+  display: flex;
+  gap: var(--sp-1);
+  cursor: pointer;
+  align-items: center;
 }

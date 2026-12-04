@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { logStreamsApi } from '../api/logStreams.ts'
 import { devicesApi } from '../api/devices.ts'
 import { useDevices } from '../hooks/useDevices.ts'
+import { Button } from '../components/Button.tsx'
 
 interface LogLine {
   deviceId: string
@@ -11,12 +12,17 @@ interface LogLine {
   type: string
 }
 
+/**
+ * Per-device log colors — mirrors the CSS vars --log-1 … --log-5 defined in
+ * index.css. Keep in sync: these are the single source of truth at runtime;
+ * the CSS vars are used by any purely-CSS callers.
+ */
 const DEVICE_COLORS = [
-  '#4fc3f7', // blue
-  '#81c784', // green
-  '#ffb74d', // amber
-  '#ce93d8', // purple
-  '#f48fb1', // pink
+  'var(--log-1)', // blue   #4fc3f7
+  'var(--log-2)', // green  #81c784
+  'var(--log-3)', // amber  #ffb74d
+  'var(--log-4)', // purple #ce93d8
+  'var(--log-5)', // pink   #f48fb1
 ]
 
 export default function Logs() {
@@ -159,55 +165,38 @@ export default function Logs() {
     return d?.attributes.name || id.slice(0, 8)
   }
 
+  const pillClass = `log-connection-pill log-connection-pill--${status}`
+
+  const statusLabel =
+    status === 'open'
+      ? 'Connected'
+      : status === 'connecting'
+      ? 'Connecting…'
+      : status === 'closed'
+      ? 'Disconnected'
+      : 'Idle'
+
   return (
     <div className="page" style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 48px)' }}>
       <div className="page-header">
-        <h1 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Live Logs</h1>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <span
-            style={{
-              fontSize: '0.7rem',
-              opacity: 0.6,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.3rem',
-            }}
-          >
-            <span
-              style={{
-                width: '0.4rem',
-                height: '0.4rem',
-                borderRadius: '50%',
-                display: 'inline-block',
-                background:
-                  status === 'open'
-                    ? 'var(--zone-prod)'
-                    : status === 'connecting'
-                    ? '#ffb74d'
-                    : '#666',
-              }}
-            />
-            {status === 'open' ? 'Connected' : status === 'connecting' ? 'Connecting…' : status === 'closed' ? 'Disconnected' : 'Idle'}
-          </span>
+        <h1 className="page-header__title">Logs</h1>
+        <div className="page-header__actions">
+          <div aria-live="polite" aria-atomic="true">
+            <span className={pillClass}>
+              <span className="log-connection-pill__dot" aria-hidden="true" />
+              {statusLabel}
+            </span>
+          </div>
           {status === 'closed' && (
-            <button box-="" size-="small" onClick={openStream}>
+            <Button size="small" onClick={openStream}>
               Reconnect
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
       {error && (
-        <div
-          style={{
-            marginBottom: '0.75rem',
-            padding: '0.5rem 0.75rem',
-            background: 'rgba(255,183,77,0.1)',
-            border: '1px solid #ffb74d',
-            color: '#ffb74d',
-            fontSize: '0.8rem',
-          }}
-        >
+        <div className="log-error-banner">
           {error}
         </div>
       )}
@@ -216,72 +205,45 @@ export default function Logs() {
       <div
         style={{
           display: 'flex',
-          gap: '0.5rem',
+          gap: 'var(--sp-2)',
           flexWrap: 'wrap',
           alignItems: 'center',
-          marginBottom: '0.75rem',
+          marginBottom: 'var(--sp-3)',
         }}
       >
         {activeDeviceIds.map((id) => (
           <span
             key={id}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.3rem',
-              padding: '0.2rem 0.5rem',
-              border: `1px solid ${getColor(id)}`,
-              color: getColor(id),
-              fontSize: '0.75rem',
-            }}
+            className="log-chip"
+            style={{ borderColor: getColor(id), color: getColor(id) }}
           >
             {deviceName(id)}
             <button
+              className="log-chip__btn"
               onClick={() => restartDevice(id)}
               disabled={restartingId === id}
+              aria-label={`Restart ${deviceName(id)}`}
               title="Restart device"
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'inherit',
-                padding: '0 0.1rem',
-                lineHeight: 1,
-                opacity: restartingId === id ? 0.4 : 0.6,
-                fontSize: '0.7rem',
-              }}
             >
               {restartingId === id ? '…' : '↺'}
             </button>
             <button
+              className="log-chip__btn"
               onClick={() => removeDevice(id)}
+              aria-label={`Remove ${deviceName(id)} from stream`}
               title="Remove from stream"
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'inherit',
-                padding: 0,
-                lineHeight: 1,
-                opacity: 0.7,
-              }}
             >
               ×
             </button>
           </span>
         ))}
         {activeDeviceIds.length < 5 && (
-          <div style={{ display: 'flex', gap: '0.35rem' }}>
+          <div style={{ display: 'flex', gap: 'var(--sp-1)' }}>
             <select
+              className="form-input"
               value={addDeviceId}
               onChange={(e) => setAddDeviceId(e.target.value)}
-              style={{
-                background: 'var(--background1, #1a1a1a)',
-                border: '1px solid var(--foreground2, #444)',
-                color: 'inherit',
-                padding: '0.2rem 0.4rem',
-                fontSize: '0.75rem',
-              }}
+              style={{ fontSize: 'var(--t-xs)', padding: '0.2rem 0.4rem' }}
             >
               <option value="">Add device…</option>
               {devices
@@ -292,37 +254,28 @@ export default function Logs() {
                   </option>
                 ))}
             </select>
-            <button
-              box-=""
-              size-="small"
+            <Button
+              size="small"
               onClick={() => addDevice(addDeviceId)}
               disabled={!addDeviceId}
             >
               Add
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
       {/* Filter */}
-      <div style={{ marginBottom: '0.5rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+      <div className="log-toolbar">
         <input
           type="text"
+          className="form-input"
           placeholder="Filter log output…"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          style={{
-            flex: 1,
-            background: 'var(--background1, #1a1a1a)',
-            border: '1px solid var(--foreground2, #444)',
-            color: 'inherit',
-            padding: '0.3rem 0.6rem',
-            fontSize: '0.8rem',
-          }}
+          style={{ flex: 1 }}
         />
-        <label
-          style={{ fontSize: '0.75rem', opacity: 0.6, display: 'flex', gap: '0.3rem', cursor: 'pointer' }}
-        >
+        <label className="log-autoscroll-label">
           <input
             type="checkbox"
             checked={autoScroll}
@@ -330,54 +283,36 @@ export default function Logs() {
           />
           Auto-scroll
         </label>
-        <button
-          box-=""
-          size-="small"
-          onClick={() => setLines([])}
-          style={{ opacity: 0.5 }}
-        >
+        <Button size="small" onClick={() => setLines([])}>
           Clear
-        </button>
+        </Button>
       </div>
 
       {/* Log output */}
       <div
-        style={{
-          flex: 1,
-          overflow: 'auto',
-          fontFamily: 'monospace',
-          fontSize: '0.78rem',
-          background: 'var(--background1, #0d0d0d)',
-          border: '1px solid var(--foreground2, #444)',
-          padding: '0.5rem',
-          lineHeight: 1.6,
-        }}
+        className="log-output"
         onMouseEnter={() => setAutoScroll(false)}
         onMouseLeave={() => setAutoScroll(true)}
       >
         {filtered.length === 0 && (
-          <div style={{ opacity: 0.3, padding: '1rem', textAlign: 'center' }}>
+          <div className="log-output__empty">
             {activeDeviceIds.length === 0
               ? 'Add a device to start streaming logs.'
               : 'Waiting for log output…'}
           </div>
         )}
         {filtered.map((line, i) => (
-          <div key={i} style={{ display: 'flex', gap: '0.75rem' }}>
-            <span style={{ opacity: 0.3, flexShrink: 0, minWidth: '5rem' }}>
+          <div key={i} className="log-line">
+            <span className="log-line__ts">
               {new Date(line.ts).toLocaleTimeString()}
             </span>
             <span
-              style={{
-                color: getColor(line.deviceId),
-                flexShrink: 0,
-                minWidth: '6rem',
-                opacity: 0.8,
-              }}
+              className="log-line__device"
+              style={{ color: getColor(line.deviceId) }}
             >
               {deviceName(line.deviceId)}
             </span>
-            <span style={{ wordBreak: 'break-all' }}>{line.message}</span>
+            <span className="log-line__msg">{line.message}</span>
           </div>
         ))}
         <div ref={logEndRef} />
