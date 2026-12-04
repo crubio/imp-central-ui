@@ -181,8 +181,8 @@ export default function DeviceGroupDetail() {
   if (!group) return null
 
   const devices = devicesData?.data ?? []
-  const cls = zoneClass(group.attributes.type)
-  const label = zoneLabel(group.attributes.type)
+  const cls = zoneClass(group.type)
+  const label = zoneLabel(group.type)
   const currentDeployment = currentDeploymentData?.data
   const sha = currentDeployment
     ? (currentDeployment.attributes.sha ?? currentDeployment.id).slice(0, 8)

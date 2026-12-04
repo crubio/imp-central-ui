@@ -18,9 +18,10 @@ export const deploymentsApi = {
         type: 'deployment',
         attributes: attrs,
         relationships: {
-          // The identifier's type must be the specific devicegroup subtype
-          // (e.g. development_devicegroup), not the generic 'devicegroup'.
-          devicegroup: { data: { type: devicegroupType, id: devicegroupId } },
+          // This endpoint wants the devicegroup identifier FLAT — no `data`
+          // envelope — and the `type` must be the specific subtype (e.g.
+          // development_devicegroup). No `product` relationship (rejected).
+          devicegroup: { type: devicegroupType, id: devicegroupId },
         },
       },
     }),

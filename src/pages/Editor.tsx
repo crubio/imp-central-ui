@@ -28,7 +28,7 @@ export default function Editor() {
     groupData?.data?.attributes?.current_deployment ??
     undefined
   const { data: currentDeployment } = useDeployment(currentDeploymentId ?? '')
-  const createDeployment = useCreateDeployment(groupId ?? '', groupData?.data?.attributes?.type)
+  const createDeployment = useCreateDeployment(groupId ?? '', groupData?.data?.type)
   const restart = useRestartDevices(groupId ?? '')
   const conditionalRestart = useConditionalRestartDevices(groupId ?? '')
 

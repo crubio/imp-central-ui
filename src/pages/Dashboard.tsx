@@ -101,8 +101,8 @@ function ProjectCard({
 
       <div className="project-card__zones">
         {groups.slice(0, 3).map((group) => {
-          const cls = zoneClass(group.attributes.type)
-          const label = zoneLabel(group.attributes.type)
+          const cls = zoneClass(group.type)
+          const label = zoneLabel(group.type)
           return (
             <Badge key={group.id} tone={cls as 'dev' | 'test' | 'prod' | 'dut'}>
               {label} · {group.attributes.name}

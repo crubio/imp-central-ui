@@ -169,8 +169,8 @@ export default function ProductDetail() {
           }}
         >
           {groups.map((group) => {
-            const cls = zoneClass(group.attributes.type)
-            const label = zoneLabel(group.attributes.type)
+            const cls = zoneClass(group.type)
+            const label = zoneLabel(group.type)
             const deviceCount = devices.filter(
               (d) => d.relationships?.devicegroup?.id === group.id,
             ).length

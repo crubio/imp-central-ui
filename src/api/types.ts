@@ -29,18 +29,20 @@ export interface Product {
 }
 
 export interface DeviceGroup {
-  type: 'devicegroup'
+  // The devicegroup SUBTYPE lives here, in the JSON:API resource `type`
+  // (e.g. "development_devicegroup") — NOT in attributes. Confirmed live.
+  type: DeviceGroupType
   id: string
   attributes: {
     name: string
     description?: string
-    type: DeviceGroupType
     created_at: string
     updated_at: string
     current_deployment?: string | null
     min_supported_deployment?: string | null
-    region?: string
-    env_vars?: Record<string, string>
+    region?: string | null
+    target_os?: string
+    env_vars?: Record<string, string> | null
     load_code_after_blessing?: boolean
   }
   // NOTE: read responses flatten relationships to { type, id } (no JSON:API
