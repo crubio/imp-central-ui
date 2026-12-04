@@ -119,7 +119,7 @@ function CreateProjectModal({ onClose }: { onClose: () => void }) {
     <Modal title="New Project" onClose={onClose}>
       <form onSubmit={handleSubmit}>
         {error && (
-          <div style={{ color: '#ffb74d', fontSize: '0.8rem', marginBottom: '0.75rem' }}>
+          <div style={{ color: 'var(--err)', fontSize: '0.8rem', marginBottom: '0.75rem' }}>
             {error}
           </div>
         )}
