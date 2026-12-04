@@ -13,7 +13,7 @@ export const deploymentsApi = {
     description?: string
     tags?: string[]
   }, devicegroupId: string) =>
-    api.post<JsonApiResponse<Deployment>>('/deployments', {
+    api.post<JsonApiResponse<Deployment>>('/deployments?nocode=true', {
       data: {
         type: 'deployment',
         attributes: attrs,

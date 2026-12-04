@@ -59,3 +59,25 @@ export function useDeleteDeviceGroup() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['devicegroups'] }),
   })
 }
+
+export function useRestartDevices(groupId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => deviceGroupsApi.restartDevices(groupId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['devices'] })
+      qc.invalidateQueries({ queryKey: ['devicegroups', groupId] })
+    },
+  })
+}
+
+export function useConditionalRestartDevices(groupId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => deviceGroupsApi.conditionalRestartDevices(groupId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['devices'] })
+      qc.invalidateQueries({ queryKey: ['devicegroups', groupId] })
+    },
+  })
+}
