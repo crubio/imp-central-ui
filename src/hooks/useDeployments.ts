@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { deploymentsApi } from '../api/deployments.ts'
+import type { DeviceGroupType } from '../api/types.ts'
 
 export function useDeployments(devicegroupId?: string) {
   return useQuery({
@@ -20,7 +21,7 @@ export function useDeployment(id: string) {
   })
 }
 
-export function useCreateDeployment(devicegroupId: string) {
+export function useCreateDeployment(devicegroupId: string, devicegroupType?: DeviceGroupType) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (attrs: {
@@ -28,7 +29,10 @@ export function useCreateDeployment(devicegroupId: string) {
       agent_code: string
       description?: string
       tags?: string[]
-    }) => deploymentsApi.create(attrs, devicegroupId),
+    }) => {
+      if (!devicegroupType) throw new Error('Device group not loaded yet')
+      return deploymentsApi.create(attrs, devicegroupId, devicegroupType)
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['deployments', { devicegroupId }] })
       qc.invalidateQueries({ queryKey: ['devicegroups', devicegroupId] })

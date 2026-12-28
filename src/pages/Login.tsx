@@ -1,6 +1,8 @@
-import { FormEvent, useState } from 'react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.tsx'
+import { Button } from '../components/Button.tsx'
 
 type Step = { kind: 'credentials' } | { kind: 'otp'; loginToken: string }
 
@@ -64,22 +66,23 @@ export default function Login() {
               fontSize: '1.4rem',
               fontWeight: 700,
               letterSpacing: '0.06em',
-              color: '#21abd4',
+              color: 'var(--accent)',
               marginBottom: '0.25rem',
             }}
           >
-            ◈ impCentral
+            ◈ imp central
           </div>
-          <div style={{ fontSize: '0.75rem', opacity: 0.5 }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--fg-2)' }}>
             {step.kind === 'otp' ? 'Two-factor authentication' : 'Sign in to continue'}
           </div>
         </div>
 
         {step.kind === 'credentials' ? (
           <form onSubmit={handleCredentials} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.78rem', opacity: 0.7 }}>
-              username or email
+            <label className="form-label">
+              Username or email
               <input
+                className="form-input"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -90,9 +93,10 @@ export default function Login() {
               />
             </label>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.78rem', opacity: 0.7 }}>
-              password
+            <label className="form-label">
+              Password
               <input
+                className="form-input"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -103,22 +107,23 @@ export default function Login() {
             </label>
 
             {error && (
-              <p style={{ fontSize: '0.78rem', color: '#ffb74d', margin: 0 }}>{error}</p>
+              <p style={{ fontSize: '0.78rem', color: 'var(--err)', margin: 0 }}>{error}</p>
             )}
 
-            <button type="submit" disabled={loading} style={{ marginTop: '0.25rem' }}>
-              {loading ? 'signing in…' : 'sign in'}
-            </button>
+            <Button variant="primary" type="submit" disabled={loading} style={{ marginTop: '0.25rem' }}>
+              {loading ? 'Signing in…' : 'Sign in'}
+            </Button>
           </form>
         ) : (
           <form onSubmit={handleOtp} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <p style={{ fontSize: '0.8rem', opacity: 0.7, margin: 0 }}>
+            <p style={{ fontSize: '0.8rem', color: 'var(--fg-2)', margin: 0 }}>
               Enter the one-time password from your authenticator app.
             </p>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.78rem', opacity: 0.7 }}>
-              one-time password
+            <label className="form-label">
+              One-time password
               <input
+                className="form-input"
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -132,23 +137,20 @@ export default function Login() {
             </label>
 
             {error && (
-              <p style={{ fontSize: '0.78rem', color: '#ffb74d', margin: 0 }}>{error}</p>
+              <p style={{ fontSize: '0.78rem', color: 'var(--err)', margin: 0 }}>{error}</p>
             )}
 
-            <button type="submit" disabled={loading}>
-              {loading ? 'verifying…' : 'verify'}
-            </button>
+            <Button variant="primary" type="submit" disabled={loading}>
+              {loading ? 'Verifying…' : 'Verify'}
+            </Button>
 
-            <button
+            <Button
               type="button"
-              // @ts-expect-error webTUI attribute
-              box-=""
-              size-="small"
               onClick={() => { setStep({ kind: 'credentials' }); setError(null) }}
               disabled={loading}
             >
-              ← back
-            </button>
+              ← Back
+            </Button>
           </form>
         )}
       </div>

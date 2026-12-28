@@ -1,5 +1,5 @@
 import { api } from './client.ts'
-import type { JsonApiResponse, JsonApiListResponse, Deployment } from './types.ts'
+import type { JsonApiResponse, JsonApiListResponse, Deployment, DeviceGroupType } from './types.ts'
 
 export const deploymentsApi = {
   list: (params: Record<string, string> = {}) => {
@@ -12,13 +12,16 @@ export const deploymentsApi = {
     agent_code: string
     description?: string
     tags?: string[]
-  }, devicegroupId: string) =>
-    api.post<JsonApiResponse<Deployment>>('/deployments', {
+  }, devicegroupId: string, devicegroupType: DeviceGroupType) =>
+    api.post<JsonApiResponse<Deployment>>('/deployments?nocode=true', {
       data: {
         type: 'deployment',
         attributes: attrs,
         relationships: {
-          devicegroup: { data: { type: 'devicegroup', id: devicegroupId } },
+          // This endpoint wants the devicegroup identifier FLAT — no `data`
+          // envelope — and the `type` must be the specific subtype (e.g.
+          // development_devicegroup). No `product` relationship (rejected).
+          devicegroup: { type: devicegroupType, id: devicegroupId },
         },
       },
     }),

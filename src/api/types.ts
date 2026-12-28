@@ -29,25 +29,30 @@ export interface Product {
 }
 
 export interface DeviceGroup {
-  type: 'devicegroup'
+  // The devicegroup SUBTYPE lives here, in the JSON:API resource `type`
+  // (e.g. "development_devicegroup") — NOT in attributes. Confirmed live.
+  type: DeviceGroupType
   id: string
   attributes: {
     name: string
     description?: string
-    type: DeviceGroupType
     created_at: string
     updated_at: string
     current_deployment?: string | null
     min_supported_deployment?: string | null
-    devices?: { total?: number }
-    region?: string
-    env_vars?: Record<string, string>
+    region?: string | null
+    target_os?: string
+    env_vars?: Record<string, string> | null
     load_code_after_blessing?: boolean
   }
+  // NOTE: read responses flatten relationships to { type, id } (no JSON:API
+  // `data` envelope). Write payloads still use the `data` wrapper — see api/*.ts.
   relationships?: {
-    product?: { data: { type: 'product'; id: string } | null }
-    current_deployment?: { data: { type: 'deployment'; id: string } | null }
-    min_supported_deployment?: { data: { type: 'deployment'; id: string } | null }
+    owner?: { type: 'account'; id: string }
+    creator?: { type: 'account'; id: string }
+    product?: { type: 'product'; id: string }
+    current_deployment?: { type: 'deployment'; id: string }
+    min_supported_deployment?: { type: 'deployment'; id: string }
   }
 }
 
@@ -68,8 +73,11 @@ export interface Device {
     firmware_version?: string
   }
   relationships?: {
-    devicegroup?: { data: { type: 'devicegroup'; id: string } | null }
-    product?: { data: { type: 'product'; id: string } | null }
+    owner?: { type: 'account'; id: string }
+    product?: { type: 'product'; id: string }
+    // type is the specific devicegroup subtype, e.g. 'development_devicegroup'
+    devicegroup?: { type: string; id: string }
+    deployment?: { type: 'deployment'; id: string }
   }
 }
 
@@ -87,8 +95,8 @@ export interface Deployment {
     created_at: string
   }
   relationships?: {
-    devicegroup?: { data: { type: 'devicegroup'; id: string } }
-    creator?: { data: { type: 'account'; id: string } }
+    devicegroup?: { type: string; id: string }
+    creator?: { type: 'account'; id: string }
   }
 }
 

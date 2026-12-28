@@ -4,6 +4,8 @@ We are writing a new imp console based on the API spec. We have a user to log in
 
 Previous UI: https://impcentral.electricimp.com/
 
+API doc: https://apidoc.electricimp.com/
+
 ---
 
 # Design Principles
@@ -335,16 +337,207 @@ Visual DAG for factoryfixture group relationships.
 - [x] webTUI dark theme applied
 - [x] Auth — login page, OTP step, token storage, refresh on 401
 - [x] Vite proxy to bypass production API CORS
-- [ ] **Fix: blank dashboard after login**
-- [ ] Dashboard — project cards with device signal (P1)
-- [ ] Project detail — group cards by zone type (P1)
-- [ ] Group detail — devices + current deployment (P1)
-- [ ] Code editor + deploy (P2)
-- [ ] Deployment history (P3)
-- [ ] Fleet device table (P4)
-- [ ] Live log stream (P5)
-- [ ] env_vars editor (P6)
-- [ ] Factory pipeline view (P7)
+- [x] **Fix: blank dashboard after login**
+- [x] Dashboard — project cards with device signal, create project modal (P1)
+- [x] Project detail — group cards by zone type, create group modal, all 7 group types (P1)
+- [x] Group detail — devices + current deployment + Edit code / History buttons (P1)
+- [x] Code editor + deploy — CodeMirror 6 split pane, deploy toolbar, post-deploy SHA banner (P2)
+- [x] Deployment history — pin/unpin, rollback, delete with confirmation, floor badge (P3)
+- [x] Fleet device table — one column one job, inline rename, filter by project/status, restart, copy agent URL (P4)
+- [x] Live log stream — SSE, per-device chips with restart + remove, filter, auto-scroll (P5)
+- [x] env_vars editor — key/value table, inline add/edit/delete, save to group (P6)
+- [ ] Factory pipeline view — DAG for factoryfixture group relationships (P7)
+
+---
+
+# UI Redesign Pass (v2) — Proposal
+
+> Status: **proposal for human review** (2026-12-03). Nothing here is built yet.
+> Scope chosen: redesign the 8 existing screens (P1–P6). P7 (factory pipeline) deferred.
+> Direction chosen: give imp a deliberate visual identity **within** the webTUI + plain-CSS,
+> dark-theme constraint — not a framework change.
+
+v1 was an information-architecture spec, and it succeeded: the nav, the anti-jargon vocabulary,
+the one-column-one-job tables are all right. What v1 never did was take a visual position, so the
+built UI reads as webTUI defaults with real accessibility debt (full audit below). This pass fixes
+that without touching the IA.
+
+## The point of view
+
+imp central operates **physical device fleets** — hardware in the field phoning home with
+telemetry, receiving code deployments, streaming logs. The interface should read like an
+**instrument panel for a fleet**, where state is legible at a glance and the editor and logs are
+one reach away. That's the brief the aesthetic serves — not "generic dark admin dashboard."
+
+One organizing idea drives every decision below:
+
+**The interface has two voices — the machine's and the human's — and type, color, and layout
+should make that split visible.** Machine-owned strings (device IDs, SHAs, MAC addresses, agent
+URLs, log lines, Squirrel code) speak in **monospace**. Human-owned content (project names,
+actions, prose, status) speaks in the **UI sans**. This isn't decoration: it tells you instantly
+whether a string is something you typed or something a device reported. It's also why monospace —
+flagged as a generic "small-label" tell in general — is a *deliberate, brief-grounded* choice here,
+not a default.
+
+## Design tokens (proposed)
+
+All of these live in `src/index.css` as CSS variables; every screen pulls from them. This token
+layer is the foundation — it must land before any screen work, because it's what lets us delete the
+inline-style sprawl.
+
+### Color — hierarchy by step, never by opacity
+
+The current code conveys emphasis with `opacity: 0.3…0.8`. That's a generated-page tell *and* an
+accessibility failure (dimmed grey fails WCAG contrast). Replace it with a real neutral ramp, a
+reserved accent, and a semantic status set. (Exact hex to be contrast-validated at build; these are
+the proposal.)
+
+```
+/* Neutrals — cool-cast dark, defined steps (not a tinted near-black) */
+--bg-0:  #0c0f11   /* app background                      */
+--bg-1:  #12171a   /* raised surface / cards              */
+--bg-2:  #1a2125   /* inputs, hover                        */
+--line:  #27323a   /* hairline borders                     */
+--fg-2:  #7d8c94   /* secondary text  (>= 4.5:1 on bg-0)   */
+--fg-1:  #aab7be   /* body text                            */
+--fg-0:  #e8eef1   /* headings / high emphasis             */
+
+/* Accent — the real brand cyan, RESERVED. Scarcity gives it meaning:
+   primary actions, active nav, "live" indicators only. */
+--accent:     #21abd4
+--accent-dim: #16718c
+
+/* Status — semantic liveness, DISTINCT from the zone taxonomy */
+--ok:   #4ec9a5   /* online / success                       */
+--warn: #e0a458   /* attention (e.g. group with no deploy)  */
+--down: #5a6b73   /* offline (dim neutral — offline is not an error) */
+--err:  #e06c5a   /* destructive / failure                  */
+```
+
+Two fixes this encodes:
+- The brand color `#21abd4` is currently defined nowhere and used only on login; everywhere else
+  the code borrows `--zone-dev` blue as a stand-in accent. This reclaims the brand as *the* accent.
+- "Offline" today is rendered the same muted grey as "secondary text." Giving it a dedicated
+  `--down` token separates *state* from *emphasis*.
+
+**Zone palette — decided (keep the originals).** The existing zone hues stay as they are
+(dev `#4fc3f7`, test/stage `#ffb74d`, prod `#81c784`, dut `#9e9e9e`). They carry forward from the
+original imp UI and that continuity is worth keeping. The overlap between zone-prod green and status
+`--ok` green is **intentional**: both read as "this is live and as it should be." Chips (zones) and
+dots (status) keep them legible as distinct elements without forcing the colors apart.
+
+### Type — two related dialects, one scale  *(decided: split human vs machine typefaces)*
+
+- **Chrome / human — display sans:** `Space Grotesk`. Chosen deliberately (not Inter, the default).
+  It descends from Space Mono, so the human face and the machine face share DNA — the "two voices
+  of one system" idea, made literal.
+- **Data / machine — monospace:** `IBM Plex Mono`. Engineered, legible at small sizes, pairs
+  cleanly with Space Grotesk.
+- Pairing **decided**: Space Grotesk + IBM Plex Mono.
+
+One scale, six steps, replacing the ~11 ad-hoc rem values counted in the current code:
+
+```
+--t-xs:   0.75rem   /* 12px — mono meta, IDs            */
+--t-sm:   0.8125rem /* 13px — secondary UI text         */
+--t-base: 0.9375rem /* 15px — body / default            */
+--t-md:   1.125rem  /* 18px — card titles, subheadings  */
+--t-lg:   1.5rem    /* 24px — page titles               */
+--t-xl:   2rem      /* 32px — dashboard signal numbers  */
+```
+
+### Space & structure
+
+- Spacing scale `--sp-1…6`: `.25 / .5 / .75 / 1 / 1.5 / 2 rem`. Everything snaps to it.
+- Keep **borders, not shadows** (webTUI idiom; also sidesteps the SaaS soft-grey-shadow tell). One
+  `--line` hairline token, used consistently.
+- **No ALL-CAPS tracked-out labels.** They're on every zone chip, table header, and section header
+  today, and they're a top generated-page tell. Convey those with weight + `--fg-2` color + a
+  hairline rule instead.
+
+## Signature moment: the dashboard "fleet signal" strip
+
+Spend the boldness here, keep everything else quiet. The dashboard today is a bare project grid.
+Give it one instrument-panel moment at the top that answers "what needs attention?" across the whole
+account — then the project cards below.
+
+```
+┌─ ◈ imp central ──────────── Projects  Devices  Logs ─────────── crubio  [ Log out ] ┐
+│                                                                                     │
+│   FLEET        ● 42 online        ○ 11 offline                                      │
+│   ───────────────────────────────────────────────────────────────                  │
+│   2 groups have no deployment  ›                                                     │
+│                                                                                     │
+│   Projects (4)                                                     [ + New project ] │
+│   ┌────────────────┐  ┌────────────────┐  ┌────────────────┐                        │
+│   │ Smart Thermostat│  │ Fleet Sensor   │  │ …              │                        │
+│   │ 3 groups        │  │ 1 group        │  │                │                        │
+│   │ ● 18   ○ 2      │  │ ● 24   ○ 9     │  │                │                        │
+│   └────────────────┘  └────────────────┘  └────────────────┘                        │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Deliberately a **text readout with status dots**, left-aligned — *not* gradient stat-cards with
+drop shadows. That SaaS-card treatment is exactly the default this brief avoids. The attention line
+("2 groups have no deployment") only appears when the count is > 0; silence means all-clear.
+
+> Note: the API's `Device` exposes only `device_online` (boolean) — there is no liveness/heartbeat
+> timestamp — so the strip shows **online / offline** only. An earlier draft showed a "stale" state;
+> it's dropped because nothing in the data backs it.
+
+## Kill-list — the generated-page tells currently in the code
+
+1. **Opacity-as-hierarchy** (`0.3–0.8` everywhere) → real `--fg-*` / status color steps.
+2. **ALL-CAPS tracked labels** → weight + color + rule.
+3. **Middle-dot meta strings** (`8f3a… · 3 groups · 12 devices`) → discrete labelled fields.
+4. **Glyph-only affordances** (`↗` agent link, `⎘` copy, `↺` restart) → keep an icon only *with* a
+   word, or an accessible label. Matches the project rule "no icon-only buttons."
+5. **Inline style objects** (~60% of styling, table headers re-declared per page) → tokens + shared
+   primitives.
+
+## Accessibility floor (fold into the same pass)
+
+- **Contrast:** every text token hits ≥ 4.5:1 (≥ 3:1 for large). Validate at build.
+- **Visible focus ring** on all interactive elements (only `.form-input:focus` exists today).
+- **Modals:** focus trap, `Esc` to close, `role="dialog"` + `aria-modal`, labelled title. None exist
+  now.
+- **Nested interactive:** the dashboard product card is `role="button"` with clickable zone cards
+  *inside* it — interactive-inside-interactive. Restructure: card is a plain link region, zone chips
+  and actions are the real controls.
+- **Reduced motion:** respect `prefers-reduced-motion`; keep the hover/transition set minimal anyway.
+- **Live regions:** inline delete-confirm swaps and the log "Connected/Disconnected" state should be
+  `aria-live` so they're announced.
+
+## Per-screen notes
+
+- **Login** — already the only screen using the brand color; make it the reference implementation of
+  the new tokens. Lowercase field labels ("username", "password") become sentence-case.
+- **Dashboard** — add the signal strip; rework the product card (fix nesting, drop the middle-dot
+  string, show `● online / ○ offline` counts); real empty state already fine.
+- **Project detail** — "· deployment active" becomes a status chip, not appended dim text; group
+  cards otherwise keep their zone colors.
+- **Group detail** — current-deployment banner becomes a proper labelled readout; env-vars section
+  header loses the caps treatment; device table uses the shared Table primitive.
+- **Editor** — toolbar is the one place a confident primary **Deploy** button should anchor; give it
+  `--accent`. Error/last-deploy state moves to a stable inline region, not jittering toolbar text.
+- **Deployment history** — `current` / `floor` / `pinned` badges move onto the status token set so
+  their meaning is consistent with the rest of the app; keep the plain-English Pin/Rollback/Delete.
+- **Fleet** — the densest table; biggest win from the shared Table primitive + real status column
+  (`--ok`/`--down`) instead of the Material green dot.
+- **Logs** — per-device chip colors should draw from a defined palette token set (they're hardcoded
+  now); "Live Logs" title → "Logs" to match the nav label (vocabulary consistency).
+
+## Suggested sequence (when approved)
+
+1. **Token + type foundation** in `index.css` — everything depends on it.
+2. **Shared primitives** — `Button`, `Table`, `Modal`, `Badge`, `StatusDot`, `PageHeader` — to
+   delete the inline-style sprawl and make the rest of the work mechanical.
+3. **Dashboard signal strip** — the one signature build.
+4. **Screen-by-screen reskin** in the order above.
+5. **A11y sweep** as the closing pass, with contrast + keyboard + screen-reader checks.
+
+Each step is independently reviewable; the foundation + primitives (1–2) are the high-leverage core
+and could ship before the rest is decided.
 
 ---
 

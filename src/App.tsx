@@ -20,7 +20,7 @@ export default function App() {
   const { isAuthenticated } = useAuth()
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
       {isAuthenticated && <Navbar />}
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -49,7 +49,15 @@ export default function App() {
           }
         />
         <Route
-          path="/products/:productId/groups/:groupId/editor"
+          path="/editor"
+          element={
+            <RequireAuth>
+              <Editor />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/editor/:groupId"
           element={
             <RequireAuth>
               <Editor />
