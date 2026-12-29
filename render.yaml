@@ -1,19 +1,14 @@
 services:
+  # Web service (not a static site): the impCentral API rejects requests that
+  # carry an Origin header, so server.mjs proxies /api/* and strips it.
   - type: web
-    runtime: static
+    runtime: node
     name: imp-central-ui
+    plan: free
     branch: main
     buildCommand: npm ci && npm run build
-    staticPublishPath: dist
+    startCommand: node server.mjs
+    healthCheckPath: /
     envVars:
       - key: NODE_VERSION
         value: "24"
-    routes:
-      # Stand-in for the Vite dev proxy: the client calls /api/v5/...
-      - type: rewrite
-        source: /api/*
-        destination: https://api.electricimp.com/*
-      # SPA fallback for react-router paths
-      - type: rewrite
-        source: /*
-        destination: /index.html
