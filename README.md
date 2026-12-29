@@ -15,7 +15,8 @@ npm install
 npm run dev     # http://localhost:5173
 npm run build
 npm run lint
+npm start       # serve dist/ like production (http://localhost:3000)
 ```
 
-In dev, Vite proxies `/api` to `https://api.electricimp.com`.
+`/api` is proxied to `https://api.electricimp.com`: by Vite in dev, by `server.mjs` in production. The proxy has to strip the `Origin` header because the API rejects any request that carries one, so the app can't call the API directly from the browser.
 See [MISTAKES.md](MISTAKES.md) for places where the API behaves differently from its documentation.
